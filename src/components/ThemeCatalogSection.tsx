@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { VOWE_THEME_PRESETS, VoweThemeCategory } from '@/lib/vowe-themes';
+import { VOWE_THEME_PRESETS, getThemeCulturePack, VoweThemeCategory } from '@/lib/vowe-themes';
 
 const CATEGORIES: ('Semua' | VoweThemeCategory)[] = [
   'Semua',
@@ -194,8 +194,13 @@ export default function ThemeCatalogSection() {
 
             {/* CARD BODY (Exact UndanganPlus Typography, Price & Stacked Buttons) */}
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: '#4a3d31' }}>
-                🕊️ {t.name}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: '#4a3d31' }}>
+                  🕊️ {t.name}
+                </div>
+                <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 999, background: '#f5ece0', color: '#7c5d43', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {getThemeCulturePack(t.id).label}
+                </span>
               </div>
 
               <div className="serif" style={{ fontSize: 22, fontWeight: 700, color: '#2b241d' }}>

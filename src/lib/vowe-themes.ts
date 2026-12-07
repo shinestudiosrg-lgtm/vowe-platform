@@ -2,6 +2,7 @@ export type VoweThemeCategory = 'Indonesian Wedding' | 'Premium Templates' | 'Ta
 export type VoweAnimStyle = 'petals' | 'gold-embers' | 'stars' | 'aurora' | 'waves' | 'leaves' | 'minimal';
 export type VoweBgPattern = 'batik' | 'grid' | 'dots' | 'stripes' | 'islamic' | 'none';
 export type VoweFrameShape = 'arch' | 'pill' | 'sharp' | 'rounded' | 'glass';
+export type VoweCulture = 'jawa' | 'bali' | 'sunda' | 'minang' | 'bugis' | 'batak' | 'islamic' | 'nightsky' | 'editorial';
 
 export interface VoweThemePreset {
   id: string;
@@ -639,4 +640,122 @@ const LEGACY_THEME_MAP: Record<string, string> = {
 export function getVoweThemePreset(themeId?: string): VoweThemePreset {
   const mappedId = (themeId && LEGACY_THEME_MAP[themeId]) || themeId || 'indonesian-01';
   return VOWE_THEME_PRESETS.find((t) => t.id === mappedId) || VOWE_THEME_PRESETS[0];
+}
+
+export interface VoweCulturePack {
+  culture: VoweCulture;
+  label: string;
+  greeting: string;
+  closingGreeting: string;
+  quoteText: string;
+  quoteSource: string;
+  rituals: string[];
+}
+
+const CULTURE_PACKS: Record<VoweCulture, VoweCulturePack> = {
+  jawa: {
+    culture: 'jawa',
+    label: 'Adat Jawa Keraton',
+    greeting: 'Sugeng Rawuh · Assalamu’alaikum Wr. Wb.',
+    closingGreeting: 'Mugi dados kulawarga ingkang sakinah, mawaddah, warahmah.',
+    quoteText: 'Tresno jalaran soko kulino. Mugi gusti Allah tansah paring berkah dhumateng kaluwarga enggal menika.',
+    quoteSource: 'Filosofi Pernikahan Jawa',
+    rituals: ['Midodareni', 'Akad & Panggih (Temu Manten)', 'Sungkeman & Resepsi'],
+  },
+  bali: {
+    culture: 'bali',
+    label: 'Adat Bali Pawiwahan',
+    greeting: 'Om Swastyastu',
+    closingGreeting: 'Om Shanti, Shanti, Shanti Om',
+    quoteText: 'Ihaiva stam ma vi yaustam, visvam ayur vyasnutam, kridantau putrair naptrbhih, modamanau sve grhe.',
+    quoteSource: 'Rg Veda X.85.42',
+    rituals: ['Mapadik / Meminang', 'Upacara Manusa Yadnya Pawiwahan', 'Resepsi'],
+  },
+  sunda: {
+    culture: 'sunda',
+    label: 'Adat Sunda Priangan',
+    greeting: 'Sampurasun — Rampes · Wilujeng Sumping',
+    closingGreeting: 'Hatur nuhun kana kasumpingan sareng do’a restuna.',
+    quoteText: 'Silih asah, silih asih, silih asuh. Mugia rumah tangga salawasna pinuh ku kaberkahan sareng katenangan.',
+    quoteSource: 'Pitutur Sunda Priangan',
+    rituals: ['Mapag Panganten', 'Akad Nikah', 'Nincak Endog & Resepsi'],
+  },
+  minang: {
+    culture: 'minang',
+    label: 'Adat Minangkabau',
+    greeting: 'Assalamu’alaikum Wr. Wb.',
+    closingGreeting: 'Tarimo kasih banyak ateh kadatangan jo do’a restu dunsanak sadonyo.',
+    quoteText: 'Adat basandi syarak, syarak basandi Kitabullah. Sakato mambangun rumah tanggo nan sakinah.',
+    quoteSource: 'Petatah Petitih Minangkabau',
+    rituals: ['Malam Bainai', 'Manjapuik Marapulai', 'Basandiang di Pelaminan'],
+  },
+  bugis: {
+    culture: 'bugis',
+    label: 'Adat Bugis-Makassar',
+    greeting: "Tabe' · Assalamu'alaikum Wr. Wb.",
+    closingGreeting: "Salama'ki Tapada Salama'",
+    quoteText: 'Mali siparappe, rebba sipatokkong, malilu sipakainge. Semoga ikatan suci ini diberkahi sepanjang masa.',
+    quoteSource: 'Lontara Bugis',
+    rituals: ['Madduta', 'Malam Mappacci', 'Mappenre Botting & Resepsi'],
+  },
+  batak: {
+    culture: 'batak',
+    label: 'Adat Batak Toba',
+    greeting: 'Horas! · Shalom & Salam Sejahtera',
+    closingGreeting: 'Mauliate Godang · Horas!',
+    quoteText: 'Dua lebih baik dari pada seorang diri, karena mereka menerima upah yang baik dalam jerih payah mereka.',
+    quoteSource: 'Pengkhotbah 4:9',
+    rituals: ['Martumpol', 'Pemberkatan', 'Pesta Unjuk (Adat)'],
+  },
+  islamic: {
+    culture: 'islamic',
+    label: 'Islami Tanpa Foto',
+    greeting: 'Assalamu’alaikum Warahmatullahi Wabarakatuh',
+    closingGreeting: 'Wassalamu’alaikum Warahmatullahi Wabarakatuh',
+    quoteText: 'Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikannya kasih sayang di antara kamu.',
+    quoteSource: 'QS. Ar-Rum : 21',
+    rituals: ['Khutbah Nikah & Ijab Kabul', 'Walimatul Ursy'],
+  },
+  nightsky: {
+    culture: 'nightsky',
+    label: 'Midnight Night-Sky',
+    greeting: 'Assalamu’alaikum Warahmatullahi Wabarakatuh',
+    closingGreeting: 'Terima kasih atas doa restu dan kehadiran Anda.',
+    quoteText: 'Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikannya kasih sayang di antara kamu.',
+    quoteSource: 'QS. Ar-Rum : 21',
+    rituals: ['Akad Nikah', 'Resepsi Malam', 'Live Streaming'],
+  },
+  editorial: {
+    culture: 'editorial',
+    label: 'Editorial Modern',
+    greeting: 'Dengan Penuh Kebahagiaan',
+    closingGreeting: 'Terima kasih telah menjadi bagian dari hari istimewa kami.',
+    quoteText: 'Cinta tidak melihat dengan mata, melainkan dengan hati yang saling memilih untuk tumbuh bersama selamanya.',
+    quoteSource: 'Vowé Editorial',
+    rituals: ['Pemberkatan / Akad', 'Resepsi'],
+  },
+};
+
+const THEME_TO_CULTURE: Record<string, VoweCulture> = {
+  'indonesian-01': 'sunda',
+  'indonesian-02': 'bali',
+  'indonesian-03': 'jawa',
+  'indonesian-04': 'sunda',
+  'indonesian-05': 'bali',
+  'premium-05': 'minang',
+  'premium-08': 'bugis',
+  'premium-10': 'minang',
+  'premium-11': 'jawa',
+  'premium-12': 'batak',
+  'premium-13': 'nightsky',
+  'faceless-01': 'islamic',
+  'faceless-02': 'islamic',
+  'faceless-03': 'editorial',
+  'faceless-04': 'islamic',
+};
+
+export function getThemeCulturePack(themeId?: string): VoweCulturePack {
+  const mappedId = (themeId && LEGACY_THEME_MAP[themeId]) || themeId || 'indonesian-01';
+  const key = THEME_TO_CULTURE[mappedId] || 'editorial';
+  return CULTURE_PACKS[key];
 }

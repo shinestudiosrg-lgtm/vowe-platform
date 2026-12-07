@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { callVoweApi, VoweEvent, VoweInvitation, VoweWish } from '@/lib/vowe-api';
-import { getVoweThemePreset, VoweBgPattern, VoweFrameShape } from '@/lib/vowe-themes';
+import { getVoweThemePreset, getThemeCulturePack, VoweBgPattern, VoweFrameShape } from '@/lib/vowe-themes';
+import { CulturalOrnament } from '@/components/CulturalHeroOrnament';
 
 interface GalleryItem {
   id: string;
@@ -78,9 +79,13 @@ export default function VoweInvitationView({
   demoGifts,
 }: Props) {
   const pal = getVoweThemePreset(invitation.theme_id);
+  const culture = getThemeCulturePack(invitation.theme_id);
   const [opened, setOpened] = useState(isPreview);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
+  const [scrollPct, setScrollPct] = useState(0);
+  const [activeRitual, setActiveRitual] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -100,6 +105,80 @@ export default function VoweInvitationView({
   useEffect(() => {
     if (guestName) setRsvpName(guestName);
   }, [guestName]);
+
+  // 1. Scroll progress bar + IntersectionObserver reveal animations
+  useEffect(() => {
+    if (!opened) return;
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(h > 0 ? Math.min(100, Math.round((window.scrollY / h) * 100)) : 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const root = rootRef.current;
+    if (!root) return () => window.removeEventListener('scroll', onScroll);
+    const els = Array.from(root.querySelectorAll('.vowe-reveal, .vowe-reveal-left, .vowe-reveal-right, .vowe-reveal-zoom'));
+    if (isPreview) {
+      els.forEach((el) => el.classList.add('vowe-in'));
+      return () => window.removeEventListener('scroll', onScroll);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('vowe-in');
+          }
+        });
+      },
+      { threshold: 0.05, rootMargin: '40px 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      io.disconnect();
+    };
+  }, [opened, invitation.theme_id]);
+
+  // 2. Interactive Tap / Click Cultural Sparkle Burst
+  useEffect(() => {
+    if (!opened || isPreview) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+    document.body.appendChild(layer);
+
+    const symbol =
+      culture.culture === 'bali' || culture.culture === 'sunda'
+        ? '✿'
+        : culture.culture === 'nightsky'
+          ? '★'
+          : '✦';
+
+    const onTap = (e: PointerEvent) => {
+      if ((e.target as Element)?.closest('input,textarea,select,button,a')) return;
+      for (let i = 0; i < 6; i++) {
+        const sp = document.createElement('span');
+        sp.textContent = symbol;
+        sp.style.cssText = `position:absolute;left:${e.clientX}px;top:${e.clientY}px;color:${pal.accent};font-size:${10 + Math.random() * 8}px;pointer-events:none;user-select:none`;
+        layer.appendChild(sp);
+        const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+        const dist = 30 + Math.random() * 34;
+        sp.animate(
+          [
+            { transform: 'translate(-50%,-50%) scale(0.4)', opacity: 1 },
+            { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(1.1)`, opacity: 0 },
+          ],
+          { duration: 700, easing: 'ease-out' },
+        ).onfinish = () => sp.remove();
+      }
+    };
+    document.addEventListener('pointerdown', onTap, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', onTap);
+      layer.remove();
+    };
+  }, [opened, isPreview, culture.culture, pal.accent]);
 
   useEffect(() => {
     if (!invitation.event_date) return;
@@ -225,7 +304,10 @@ export default function VoweInvitationView({
     pal.frameShape === 'glass' ? { backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } : {};
 
   return (
-    <div style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative', overflowX: 'hidden', ...patternStyle }}>
+    <div ref={rootRef} style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative', overflowX: 'hidden', ...patternStyle }}>
+      {opened && !isPreview && (
+        <div style={{ position: 'fixed', top: 0, left: 0, height: 3, width: `${scrollPct}%`, background: pal.accent, zIndex: 80, transition: 'width 0.15s ease-out' }} />
+      )}
       {invitation.music_url && <audio ref={audioRef} src={invitation.music_url} loop preload="none" />}
 
       {/* THEME-SPECIFIC ANIMATED BACKGROUND PARTICLES */}
@@ -270,31 +352,38 @@ export default function VoweInvitationView({
             />
           ))}
 
-        {pal.animStyle === 'stars' &&
-          [
-            ['14%', '18%'],
-            ['82%', '14%'],
-            ['24%', '52%'],
-            ['76%', '64%'],
-            ['48%', '30%'],
-            ['90%', '80%'],
-          ].map(([l, t], i) => (
+        {pal.animStyle === 'stars' && (
+          <>
+            {[
+              ['14%', '18%'],
+              ['82%', '14%'],
+              ['24%', '52%'],
+              ['76%', '64%'],
+              ['48%', '30%'],
+              ['90%', '80%'],
+            ].map(([l, t], i) => (
+              <span
+                key={i}
+                className="vowe-anim-twinkle"
+                style={{
+                  position: 'absolute',
+                  left: l,
+                  top: t,
+                  width: 5,
+                  height: 5,
+                  borderRadius: '50%',
+                  background: i % 2 === 0 ? '#ffffff' : pal.accent,
+                  boxShadow: `0 0 10px ${pal.accent}`,
+                  animationDelay: `${i * 0.5}s`,
+                }}
+              />
+            ))}
             <span
-              key={i}
-              className="vowe-anim-twinkle"
-              style={{
-                position: 'absolute',
-                left: l,
-                top: t,
-                width: 5,
-                height: 5,
-                borderRadius: '50%',
-                background: i % 2 === 0 ? '#ffffff' : pal.accent,
-                boxShadow: `0 0 10px ${pal.accent}`,
-                animationDelay: `${i * 0.5}s`,
-              }}
+              className="vowe-shooting-star"
+              style={{ position: 'absolute', top: '12%', right: '15%', width: 90, height: 2, background: 'linear-gradient(90deg, #fff, transparent)' }}
             />
-          ))}
+          </>
+        )}
 
         {pal.animStyle === 'aurora' && (
           <>
@@ -358,12 +447,7 @@ export default function VoweInvitationView({
               backdropFilter: pal.hasStars ? 'none' : 'blur(6px)',
             }}
           >
-            {pal.hasBismillah && <div style={{ fontSize: 20, color: pal.accent, marginBottom: 10 }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>}
-            {pal.hasGunungan && (
-              <svg style={{ width: 40, height: 48, margin: '0 auto 10px', display: 'block', color: pal.accent }} viewBox="0 0 40 48" fill="none">
-                <path d="M20 2 L36 30 Q28 42 20 46 Q12 42 4 30 Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2" />
-              </svg>
-            )}
+            <CulturalOrnament culture={culture.culture} color={pal.accent} />
 
             {pal.hasStars ? (
               <>
@@ -468,14 +552,9 @@ export default function VoweInvitationView({
         }}
       >
         <div style={{ maxWidth: 640, width: '100%', position: 'relative', zIndex: 2 }}>
-          {pal.hasBismillah && <div style={{ fontSize: 22, color: pal.accent, marginBottom: 12 }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>}
-          {pal.hasGunungan && (
-            <svg style={{ width: 42, height: 50, margin: '0 auto 10px', display: 'block', color: pal.accent }} viewBox="0 0 40 48" fill="none">
-              <path d="M20 2 L36 30 Q28 42 20 46 Q12 42 4 30 Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2" />
-            </svg>
-          )}
-          <div style={{ fontSize: 13, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
-            WEDDING INVITATION
+          <CulturalOrnament culture={culture.culture} color={pal.accent} />
+          <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
+            {culture.label}
           </div>
           <h2 className="serif" style={{ fontSize: 'clamp(42px, 8vw, 66px)', fontWeight: 700, margin: '0 0 10px', textTransform: 'uppercase' }}>
             {invitation.groom_name} &amp; {invitation.bride_name}
@@ -501,11 +580,41 @@ export default function VoweInvitationView({
         {/* 2. MEMPELAI */}
         <section id="sec-mempelai" style={{ textAlign: 'center', paddingBottom: 54, borderBottom: `1px solid ${pal.border}` }}>
           <div className="serif" style={{ fontSize: 22, color: pal.accent, marginBottom: 10 }}>
-            Assalamu&apos;alaikum Warahmatullahi Wabarakatuh
+            {culture.greeting}
           </div>
-          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.85, maxWidth: 580, margin: '0 auto 34px' }}>
+          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.85, maxWidth: 580, margin: '0 auto 18px' }}>
             {invitation.opening_text}
           </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+            {culture.rituals.map((ritual) => {
+              const active = activeRitual === ritual;
+              return (
+                <button
+                  key={ritual}
+                  type="button"
+                  onClick={() => setActiveRitual(active ? null : ritual)}
+                  style={{
+                    fontSize: 11,
+                    padding: '6px 14px',
+                    borderRadius: 999,
+                    border: `1px solid ${pal.accent}`,
+                    background: active ? pal.accent : pal.alt,
+                    color: active ? (pal.isDark ? '#181410' : '#fff') : pal.accent,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: '0.2s',
+                  }}
+                >
+                  ✦ {ritual}
+                </button>
+              );
+            })}
+          </div>
+          {activeRitual && (
+            <div style={{ maxWidth: 480, margin: '0 auto 24px', padding: '12px 16px', borderRadius: 10, background: pal.card, border: `1px solid ${pal.border}`, fontSize: 12, color: pal.muted }}>
+              Prosesi sakral <strong style={{ color: pal.accent }}>{activeRitual}</strong> merupakan bagian dari rangkaian tradisi {culture.label} untuk memohon restu dan keberkahan kedua mempelai.
+            </div>
+          )}
 
           <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
             {[
@@ -521,9 +630,10 @@ export default function VoweInvitationView({
                 parents: `Putri dari Keluarga\n${invitation.bride_father || 'Bapak'} & ${invitation.bride_mother || 'Ibu'}`,
                 photo: !pal.isFaceless ? gallery[1]?.url || invitation.cover_image : '',
               },
-            ].map((person) => (
+            ].map((person, idx) => (
               <div
                 key={person.label}
+                className={idx === 0 ? 'vowe-reveal-left' : 'vowe-reveal-right'}
                 style={{
                   background: pal.card,
                   border: `1px solid ${pal.border}`,
@@ -559,8 +669,8 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 3. COUNTDOWN + QS AR-RUM 21 */}
-        <section style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+        {/* 3. COUNTDOWN + QUOTE ADAT */}
+        <section className="vowe-reveal-zoom" style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
           <div className="eyebrow" style={{ color: pal.accent }}>WEDDING DAY</div>
           <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 22px' }}>Menuju Hari Istimewa Kami</h3>
 
@@ -580,15 +690,15 @@ export default function VoweInvitationView({
 
           <div style={{ background: pal.alt, borderRadius: cardRadius, padding: 24, border: `1px solid ${pal.border}` }}>
             <p style={{ fontSize: 13, fontStyle: 'italic', color: pal.muted, lineHeight: 1.85, margin: 0 }}>
-              &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikannya kasih sayang di antara kamu.&rdquo;
+              &ldquo;{culture.quoteText}&rdquo;
             </p>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: pal.accent, marginTop: 8 }}>(QS. Ar-Rum : 21)</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: pal.accent, marginTop: 8 }}>({culture.quoteSource})</div>
           </div>
         </section>
 
         {/* 4. OUR STORY — VERTICAL HEART TIMELINE */}
         {storyParagraphs.length > 0 && (
-          <section style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
+          <section className="vowe-reveal" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
             <div style={{ textAlign: 'center', marginBottom: 30 }}>
               <div style={{ fontSize: 16, color: pal.accent }}>Our Story</div>
               <h3 className="serif" style={{ fontSize: 34, fontWeight: 700, margin: '4px 0' }}>Love Story</h3>
@@ -617,7 +727,7 @@ export default function VoweInvitationView({
 
         {/* 5. WEDDING GALLERY */}
         {!pal.isFaceless && gallery.length > 0 && (
-          <section id="sec-galeri" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
+          <section id="sec-galeri" className="vowe-reveal-zoom" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <div className="eyebrow" style={{ color: pal.accent }}>OUR MOMENT</div>
               <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '6px 0' }}>Wedding Gallery</h3>
@@ -633,7 +743,7 @@ export default function VoweInvitationView({
         )}
 
         {/* 6. AKAD & RESEPSI */}
-        <section id="sec-acara" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
+        <section id="sec-acara" className="vowe-reveal" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
           <div style={{ textAlign: 'center', marginBottom: 26 }}>
             <div className="eyebrow" style={{ color: pal.accent }}>WEDDING EVENT</div>
             <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '6px 0' }}>Akad &amp; Resepsi</h3>
@@ -766,7 +876,7 @@ export default function VoweInvitationView({
 
         {/* 9. TERIMA KASIH */}
         <section style={{ paddingTop: 48, textAlign: 'center' }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>TERIMA KASIH</div>
+          <div className="eyebrow" style={{ color: pal.accent }}>{culture.closingGreeting}</div>
           <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.9, maxWidth: 520, margin: '12px auto 18px' }}>
             {invitation.closing_text}
           </p>
