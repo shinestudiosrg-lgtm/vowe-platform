@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import VoweInvitationView from '@/components/VoweInvitationView';
 import { callVoweApi, VoweEvent, VoweGuest, VoweInvitation, VoweMedia, VoweTheme } from '@/lib/vowe-api';
+import { VOWE_THEME_PRESETS } from '@/lib/vowe-themes';
 
 interface DetailPayload {
   invitation: VoweInvitation;
@@ -382,22 +383,25 @@ export default function InvitationEditorPage() {
           {activeTab === 'media' && (
             <div className="card" style={{ padding: 24, display: 'grid', gap: 18 }}>
               <div>
-                <label style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>Tema Undangan</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <label style={{ fontSize: 12 }}>Tema Undangan (24 Pilihan)</label>
+                  <Link href={`/demo/${inv.theme_id}`} target="_blank" style={{ fontSize: 11, color: '#9b7b4c' }}>
+                    Lihat Demo Tema ↗
+                  </Link>
+                </div>
                 <select className="input" value={inv.theme_id} onChange={(e) => setInv({ ...inv, theme_id: e.target.value })}>
-                  {(themes.length > 0
-                    ? themes
-                    : [
-                        { id: 'theme_heirloom', theme_name: 'The Heirloom' },
-                        { id: 'theme_golden_hour', theme_name: 'Golden Hour' },
-                        { id: 'theme_quiet_garden', theme_name: 'Quiet Garden' },
-                        { id: 'theme_velvet_noir', theme_name: 'Velvet Noir (Premium)' },
-                        { id: 'theme_ivory_atelier', theme_name: 'Ivory Atelier (Premium)' },
-                      ]
-                  ).map((t) => (
+                  {VOWE_THEME_PRESETS.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.theme_name}
+                      {t.name} ({t.category}){t.isPremium ? ' — Premium' : ''}
                     </option>
                   ))}
+                  {themes
+                    .filter((t) => !VOWE_THEME_PRESETS.some((p) => p.id === t.id))
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.theme_name}
+                      </option>
+                    ))}
                 </select>
               </div>
 
