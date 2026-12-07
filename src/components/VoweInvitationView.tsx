@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { callVoweApi, VoweEvent, VoweInvitation, VoweWish } from '@/lib/vowe-api';
-import { getVoweThemePreset } from '@/lib/vowe-themes';
+import { getVoweThemePreset, VoweBgPattern, VoweFrameShape } from '@/lib/vowe-themes';
 
 interface GalleryItem {
   id: string;
@@ -25,6 +25,46 @@ interface Props {
   guestToken?: string;
   isPreview?: boolean;
   demoGifts?: GiftItem[];
+}
+
+function getPatternStyle(pattern: VoweBgPattern, accent: string): React.CSSProperties {
+  if (pattern === 'dots') {
+    return { backgroundImage: `radial-gradient(${accent}22 1.2px, transparent 1.2px)`, backgroundSize: '20px 20px' };
+  }
+  if (pattern === 'grid') {
+    return {
+      backgroundImage: `linear-gradient(${accent}18 1px, transparent 1px), linear-gradient(90deg, ${accent}18 1px, transparent 1px)`,
+      backgroundSize: '32px 32px',
+    };
+  }
+  if (pattern === 'stripes') {
+    return { backgroundImage: `repeating-linear-gradient(90deg, ${accent}12 0px, transparent 1px, transparent 22px)` };
+  }
+  if (pattern === 'batik') {
+    return {
+      backgroundImage: `radial-gradient(circle at 0 0, transparent 14px, ${accent}16 15px, transparent 16px), radial-gradient(circle at 18px 18px, transparent 14px, ${accent}16 15px, transparent 16px)`,
+      backgroundSize: '36px 36px',
+    };
+  }
+  if (pattern === 'islamic') {
+    return {
+      backgroundImage: `repeating-linear-gradient(45deg, ${accent}12 0 1px, transparent 1px 18px), repeating-linear-gradient(-45deg, ${accent}12 0 1px, transparent 1px 18px)`,
+    };
+  }
+  return {};
+}
+
+function getCardRadius(shape: VoweFrameShape): string | number {
+  if (shape === 'sharp') return 0;
+  if (shape === 'arch') return '22px 22px 10px 10px';
+  if (shape === 'pill') return 22;
+  return 12;
+}
+
+function getPortraitRadius(shape: VoweFrameShape): string {
+  if (shape === 'sharp') return '0px';
+  if (shape === 'arch') return '999px 999px 14px 14px';
+  return '50%';
 }
 
 export default function VoweInvitationView({
@@ -178,12 +218,111 @@ export default function VoweInvitationView({
   ];
 
   const storyParagraphs = (invitation.story_text || '').split(/\n\n+/).filter(Boolean);
+  const cardRadius = getCardRadius(pal.frameShape);
+  const portraitRadius = getPortraitRadius(pal.frameShape);
+  const patternStyle = getPatternStyle(pal.bgPattern, pal.accent);
+  const glassStyle: React.CSSProperties =
+    pal.frameShape === 'glass' ? { backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } : {};
 
   return (
-    <div style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative', overflowX: 'hidden' }}>
+    <div style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative', overflowX: 'hidden', ...patternStyle }}>
       {invitation.music_url && <audio ref={audioRef} src={invitation.music_url} loop preload="none" />}
 
-      {/* COVER PEMBUKA — Demo-62 Night Sky vs Full-Bleed WeddingPress Cover */}
+      {/* THEME-SPECIFIC ANIMATED BACKGROUND PARTICLES */}
+      <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1, overflow: 'hidden' }}>
+        {pal.animStyle === 'petals' &&
+          [10, 28, 48, 68, 86].map((left, i) => (
+            <span
+              key={i}
+              className="vowe-anim-fall"
+              style={{
+                position: 'absolute',
+                left: `${left}%`,
+                top: '-10%',
+                width: 12,
+                height: 9,
+                borderRadius: '60% 10% 60% 10%',
+                background: pal.accent,
+                opacity: 0.5,
+                animationDuration: `${7 + i}s`,
+                animationDelay: `${i * 0.9}s`,
+              }}
+            />
+          ))}
+
+        {pal.animStyle === 'gold-embers' &&
+          [12, 30, 52, 72, 88].map((left, i) => (
+            <span
+              key={i}
+              className="vowe-anim-rise"
+              style={{
+                position: 'absolute',
+                left: `${left}%`,
+                bottom: '-8%',
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                background: pal.accent,
+                boxShadow: `0 0 12px ${pal.accent}`,
+                animationDuration: `${6.5 + i * 0.8}s`,
+                animationDelay: `${i * 0.7}s`,
+              }}
+            />
+          ))}
+
+        {pal.animStyle === 'stars' &&
+          [
+            ['14%', '18%'],
+            ['82%', '14%'],
+            ['24%', '52%'],
+            ['76%', '64%'],
+            ['48%', '30%'],
+            ['90%', '80%'],
+          ].map(([l, t], i) => (
+            <span
+              key={i}
+              className="vowe-anim-twinkle"
+              style={{
+                position: 'absolute',
+                left: l,
+                top: t,
+                width: 5,
+                height: 5,
+                borderRadius: '50%',
+                background: i % 2 === 0 ? '#ffffff' : pal.accent,
+                boxShadow: `0 0 10px ${pal.accent}`,
+                animationDelay: `${i * 0.5}s`,
+              }}
+            />
+          ))}
+
+        {pal.animStyle === 'aurora' && (
+          <>
+            <div
+              className="vowe-anim-aurora"
+              style={{ position: 'absolute', top: -80, left: -80, width: 320, height: 320, borderRadius: '50%', background: `${pal.accent}33`, filter: 'blur(64px)' }}
+            />
+            <div
+              className="vowe-anim-aurora"
+              style={{ position: 'absolute', bottom: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: `${pal.navBg}2a`, filter: 'blur(64px)', animationDelay: '3s' }}
+            />
+          </>
+        )}
+
+        {pal.animStyle === 'leaves' && (
+          <>
+            <svg className="vowe-anim-sway" style={{ position: 'absolute', top: 0, left: 0, width: 110, height: 110, color: pal.accent, opacity: 0.25 }} viewBox="0 0 100 100" fill="currentColor">
+              <path d="M5 5 Q45 15 65 55 Q25 45 5 5 Z" />
+              <path d="M12 2 Q65 2 85 30 Q40 30 12 2 Z" opacity="0.6" />
+            </svg>
+            <svg className="vowe-anim-sway" style={{ position: 'absolute', top: 0, right: 0, width: 110, height: 110, color: pal.accent, opacity: 0.25, transform: 'scaleX(-1)' }} viewBox="0 0 100 100" fill="currentColor">
+              <path d="M5 5 Q45 15 65 55 Q25 45 5 5 Z" />
+            </svg>
+          </>
+        )}
+      </div>
+
+      {/* COVER PEMBUKA */}
       {!opened && (
         <div
           style={{
@@ -193,7 +332,7 @@ export default function VoweInvitationView({
             background: pal.hasStars
               ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 48%, #0d0c3a 100%)'
               : !pal.isFaceless && invitation.cover_image
-                ? `linear-gradient(rgba(30,22,12,0.45), rgba(30,22,12,0.72)), url(${invitation.cover_image}) center/cover no-repeat`
+                ? `linear-gradient(rgba(22,16,10,0.48), rgba(22,16,10,0.75)), url(${invitation.cover_image}) center/cover no-repeat`
                 : pal.coverGradient,
             color: '#ffffff',
             display: 'grid',
@@ -203,24 +342,40 @@ export default function VoweInvitationView({
           }}
         >
           {pal.hasStars && (
-            <>
-              <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.75, backgroundImage: 'radial-gradient(2px 2px at 18% 22%, #fff, transparent), radial-gradient(2.5px 2.5px at 78% 18%, #f8b66f, transparent), radial-gradient(1.5px 1.5px at 42% 68%, #fff, transparent), radial-gradient(2px 2px at 85% 62%, #fff, transparent)' }} />
-              <div style={{ position: 'absolute', top: -18, left: '44%', width: 92, height: 92, borderRadius: '50%', boxShadow: '18px 14px 0 0 #6dd5fa', opacity: 0.65, transform: 'rotate(20deg)' }} />
-            </>
+            <div style={{ position: 'absolute', top: -18, left: '44%', width: 92, height: 92, borderRadius: '50%', boxShadow: '18px 14px 0 0 #6dd5fa', opacity: 0.65, transform: 'rotate(20deg)' }} />
           )}
 
-          <div style={{ maxWidth: 460, width: '100%', position: 'relative', zIndex: 2 }}>
+          <div
+            style={{
+              maxWidth: 450,
+              width: '100%',
+              position: 'relative',
+              zIndex: 2,
+              padding: pal.hasStars ? 0 : '36px 24px',
+              borderRadius: pal.hasArch ? '190px 190px 14px 14px' : cardRadius,
+              border: pal.hasStars ? 'none' : `1px solid ${pal.accent}88`,
+              background: pal.hasStars ? 'transparent' : 'rgba(15,12,10,0.34)',
+              backdropFilter: pal.hasStars ? 'none' : 'blur(6px)',
+            }}
+          >
+            {pal.hasBismillah && <div style={{ fontSize: 20, color: pal.accent, marginBottom: 10 }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>}
+            {pal.hasGunungan && (
+              <svg style={{ width: 40, height: 48, margin: '0 auto 10px', display: 'block', color: pal.accent }} viewBox="0 0 40 48" fill="none">
+                <path d="M20 2 L36 30 Q28 42 20 46 Q12 42 4 30 Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2" />
+              </svg>
+            )}
+
             {pal.hasStars ? (
               <>
                 <p className="serif" style={{ fontStyle: 'italic', fontSize: 18, margin: '0 0 8px', opacity: 0.95 }}>
                   Wedding Invitation Of
                 </p>
-                <h1 className="serif" style={{ fontSize: 'clamp(52px, 11vw, 76px)', fontWeight: 700, lineHeight: 0.98, margin: 0 }}>
+                <h1 className="serif" style={{ fontSize: 'clamp(50px, 11vw, 74px)', fontWeight: 700, lineHeight: 0.98, margin: 0 }}>
                   {invitation.groom_name}
                   <span style={{ display: 'block', fontSize: 28, fontStyle: 'italic', color: pal.accent, margin: '8px 0' }}>And</span>
                   {invitation.bride_name}
                 </h1>
-                <div style={{ width: 90, height: 1, background: pal.accent, margin: '28px 0 16px' }} />
+                <div style={{ width: 90, height: 1, background: pal.accent, margin: '26px 0 14px' }} />
                 <p style={{ fontSize: 13, margin: '0 0 4px', opacity: 0.9 }}>Yth Bapak/Ibu/Saudara/i</p>
                 <div className="serif" style={{ fontSize: 24, fontStyle: 'italic', color: pal.accent, marginBottom: 8 }}>
                   {guestName || 'Tamu Undangan'}
@@ -231,21 +386,16 @@ export default function VoweInvitationView({
               </>
             ) : (
               <>
-                <div style={{ fontSize: 13, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10 }}>
+                <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
                   WEDDING INVITATION
                 </div>
-                <div style={{ width: 120, height: 1, background: 'rgba(255,255,255,0.55)', margin: '0 auto 14px' }} />
-                <p style={{ fontSize: 13, opacity: 0.9, margin: '0 0 12px' }}>We Invited You To Celebrate Our Wedding</p>
-                <h1 className="serif" style={{ fontSize: 'clamp(42px, 9vw, 64px)', fontWeight: 700, lineHeight: 1.08, margin: '0 0 12px', textTransform: 'uppercase' }}>
+                <h1 className="serif" style={{ fontSize: 'clamp(38px, 8vw, 58px)', fontWeight: 700, lineHeight: 1.08, margin: '0 0 12px', textTransform: 'uppercase' }}>
                   {invitation.groom_name} &amp; {invitation.bride_name}
                 </h1>
-                <p style={{ fontSize: 14, margin: '0 0 22px', opacity: 0.95 }}>{formatDate(invitation.event_date)}</p>
-                <div style={{ background: 'rgba(20,16,12,0.55)', borderRadius: 10, padding: '16px 20px', marginBottom: 24, backdropFilter: 'blur(6px)' }}>
-                  <div style={{ fontSize: 12, opacity: 0.85 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
-                  <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '6px 0 4px' }}>
-                    {guestName || 'Tamu Undangan'}
-                  </div>
-                  <div style={{ fontSize: 10, opacity: 0.72 }}>*) Mohon maaf apabila ada kesalahan penulisan nama/gelar</div>
+                <p style={{ fontSize: 13, margin: '0 0 20px', opacity: 0.9 }}>{formatDate(invitation.event_date)}</p>
+                <div style={{ background: 'rgba(15,12,10,0.48)', borderRadius: 8, padding: '14px 18px', marginBottom: 22 }}>
+                  <div style={{ fontSize: 11.5, opacity: 0.85 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
+                  <div className="serif" style={{ fontSize: 19, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
                 </div>
               </>
             )}
@@ -258,7 +408,7 @@ export default function VoweInvitationView({
                 background: pal.accent,
                 color: pal.hasStars || pal.isDark ? '#1c1814' : '#ffffff',
                 border: 0,
-                borderRadius: 6,
+                borderRadius: pal.frameShape === 'sharp' ? 0 : 8,
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -285,9 +435,9 @@ export default function VoweInvitationView({
             height: 44,
             borderRadius: '50%',
             border: 0,
-            background: '#f8b66f',
+            background: pal.accent,
             color: '#ffffff',
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 700,
             cursor: 'pointer',
             boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
@@ -297,15 +447,15 @@ export default function VoweInvitationView({
         </button>
       )}
 
-      {/* 1. FULL-BLEED OPENING HERO (Matches step_59_shot_1_demo01_after_open.png) */}
+      {/* 1. HERO SECTION */}
       <section
         id="sec-cover"
         style={{
-          minHeight: '86vh',
+          minHeight: '84vh',
           background: pal.hasStars
             ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 55%, #0d0c3a 100%)'
             : !pal.isFaceless && invitation.cover_image
-              ? `linear-gradient(rgba(30,22,12,0.4), rgba(30,22,12,0.7)), url(${invitation.cover_image}) center/cover no-repeat`
+              ? `linear-gradient(rgba(30,22,12,0.42), rgba(30,22,12,0.72)), url(${invitation.cover_image}) center/cover no-repeat`
               : pal.coverGradient,
           color: '#ffffff',
           display: 'grid',
@@ -313,34 +463,42 @@ export default function VoweInvitationView({
           textAlign: 'center',
           padding: '64px 20px',
           position: 'relative',
+          zIndex: 2,
+          overflow: 'hidden',
         }}
       >
-        <div style={{ maxWidth: 640, width: '100%' }}>
-          <div style={{ fontSize: 13, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10 }}>
+        <div style={{ maxWidth: 640, width: '100%', position: 'relative', zIndex: 2 }}>
+          {pal.hasBismillah && <div style={{ fontSize: 22, color: pal.accent, marginBottom: 12 }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>}
+          {pal.hasGunungan && (
+            <svg style={{ width: 42, height: 50, margin: '0 auto 10px', display: 'block', color: pal.accent }} viewBox="0 0 40 48" fill="none">
+              <path d="M20 2 L36 30 Q28 42 20 46 Q12 42 4 30 Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2" />
+            </svg>
+          )}
+          <div style={{ fontSize: 13, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
             WEDDING INVITATION
           </div>
-          <div style={{ width: 120, height: 1, background: 'rgba(255,255,255,0.55)', margin: '0 auto 14px' }} />
-          <p style={{ fontSize: 13, opacity: 0.9, margin: '0 0 10px' }}>We Invited You To Celebrate Our Wedding</p>
           <h2 className="serif" style={{ fontSize: 'clamp(42px, 8vw, 66px)', fontWeight: 700, margin: '0 0 10px', textTransform: 'uppercase' }}>
             {invitation.groom_name} &amp; {invitation.bride_name}
           </h2>
-          <p style={{ fontSize: 14, opacity: 0.95, margin: '0 0 26px' }}>
-            {formatDate(invitation.event_date)}
-          </p>
+          <p style={{ fontSize: 14, opacity: 0.95, margin: '0 0 26px' }}>{formatDate(invitation.event_date)}</p>
 
-          <div style={{ maxWidth: 420, margin: '0 auto', background: 'rgba(20,16,12,0.52)', borderRadius: 10, padding: '16px 20px', backdropFilter: 'blur(6px)' }}>
+          <div style={{ maxWidth: 420, margin: '0 auto', background: 'rgba(20,16,12,0.52)', borderRadius: cardRadius, padding: '16px 20px', backdropFilter: 'blur(6px)' }}>
             <div style={{ fontSize: 12, opacity: 0.85 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
-            <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '4px 0' }}>
-              {guestName || 'Tamu Undangan'}
-            </div>
-            <div style={{ fontSize: 10, opacity: 0.72 }}>*) Mohon maaf apabila ada kesalahan penulisan nama/gelar</div>
+            <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
           </div>
         </div>
+
+        {/* OCEAN WAVE SVG FOR WAVE THEMES */}
+        {pal.animStyle === 'waves' && (
+          <svg style={{ position: 'absolute', bottom: -1, left: 0, right: 0, width: '100%', height: 64 }} viewBox="0 0 1200 100" preserveAspectRatio="none">
+            <path d="M0,40 C300,100 900,0 1200,50 L1200,100 L0,100 Z" fill={pal.bg} />
+          </svg>
+        )}
       </section>
 
       {/* KONTEN UTAMA */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '56px 20px 115px' }}>
-        {/* 2. MEMPELAI DENGAN BINGKAI LINGKARAN + DAUN EMAS */}
+      <div style={{ maxWidth: 820, margin: '0 auto', padding: '56px 20px 115px', position: 'relative', zIndex: 2 }}>
+        {/* 2. MEMPELAI */}
         <section id="sec-mempelai" style={{ textAlign: 'center', paddingBottom: 54, borderBottom: `1px solid ${pal.border}` }}>
           <div className="serif" style={{ fontSize: 22, color: pal.accent, marginBottom: 10 }}>
             Assalamu&apos;alaikum Warahmatullahi Wabarakatuh
@@ -370,16 +528,15 @@ export default function VoweInvitationView({
                   background: pal.card,
                   border: `1px solid ${pal.border}`,
                   borderTop: `3px solid ${pal.accent}`,
-                  borderRadius: 12,
+                  borderRadius: cardRadius,
                   padding: '28px 20px',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.04)',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.05)',
+                  ...glassStyle,
                 }}
               >
-                {/* Circular portrait with double gold ring + botanical leaf SVG */}
-                <div style={{ position: 'relative', width: 148, height: 148, margin: '0 auto 18px', display: 'grid', placeItems: 'center' }}>
-                  <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `2px solid ${pal.accent}`, opacity: 0.65 }} />
-                  <div style={{ position: 'absolute', inset: 5, borderRadius: '50%', border: `1px solid ${pal.accent}`, opacity: 0.4 }} />
-                  <div style={{ width: 126, height: 126, borderRadius: '50%', overflow: 'hidden', background: pal.alt, display: 'grid', placeItems: 'center' }}>
+                <div style={{ position: 'relative', width: 140, height: 140, margin: '0 auto 18px', display: 'grid', placeItems: 'center' }}>
+                  <div style={{ position: 'absolute', inset: 0, borderRadius: portraitRadius, border: `2px solid ${pal.accent}`, opacity: 0.65 }} />
+                  <div style={{ width: 122, height: 122, borderRadius: portraitRadius, overflow: 'hidden', background: pal.alt, display: 'grid', placeItems: 'center' }}>
                     {person.photo ? (
                       <img src={person.photo} alt={person.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
@@ -388,7 +545,6 @@ export default function VoweInvitationView({
                   </div>
                 </div>
 
-                {/* Name flanked by horizontal lines */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 8 }}>
                   <span style={{ flex: 1, height: 1, background: pal.accent, opacity: 0.45 }} />
                   <h3 className="serif" style={{ fontSize: 22, fontWeight: 600, color: pal.accent, margin: 0 }}>{person.name}</h3>
@@ -415,14 +571,14 @@ export default function VoweInvitationView({
               ['Menit', timeLeft.minutes],
               ['Detik', timeLeft.seconds],
             ].map(([label, val]) => (
-              <div key={String(label)} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: '14px 8px', borderRadius: 10 }}>
+              <div key={String(label)} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: '14px 8px', borderRadius: cardRadius, ...glassStyle }}>
                 <div className="serif" style={{ fontSize: 28, fontWeight: 700, color: pal.accent }}>{String(val).padStart(2, '0')}</div>
                 <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.15em', color: pal.muted }}>{label}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ background: pal.alt, borderRadius: 12, padding: 24, border: `1px solid ${pal.border}` }}>
+          <div style={{ background: pal.alt, borderRadius: cardRadius, padding: 24, border: `1px solid ${pal.border}` }}>
             <p style={{ fontSize: 13, fontStyle: 'italic', color: pal.muted, lineHeight: 1.85, margin: 0 }}>
               &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikannya kasih sayang di antara kamu.&rdquo;
             </p>
@@ -430,7 +586,7 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 4. OUR STORY — VERTICAL HEART TIMELINE (Matches step_59_shot_6_demo01_sec_5.png) */}
+        {/* 4. OUR STORY — VERTICAL HEART TIMELINE */}
         {storyParagraphs.length > 0 && (
           <section style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
             <div style={{ textAlign: 'center', marginBottom: 30 }}>
@@ -445,10 +601,10 @@ export default function VoweInvitationView({
                 const body = lines.slice(1).join(' ');
                 return (
                   <div key={idx} style={{ position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: -44, top: 14, width: 36, height: 36, borderRadius: '50%', background: pal.accent, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 13, boxShadow: '0 4px 10px rgba(0,0,0,0.12)' }}>
+                    <div style={{ position: 'absolute', left: -44, top: 14, width: 36, height: 36, borderRadius: '50%', background: pal.accent, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 13 }}>
                       ♥
                     </div>
-                    <div style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: 10, padding: '18px 20px' }}>
+                    <div style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: cardRadius, padding: '18px 20px', ...glassStyle }}>
                       <div className="serif" style={{ fontSize: 18, fontWeight: 600, color: pal.accent, marginBottom: 6 }}>{heading}</div>
                       {body && <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.75, margin: 0 }}>{body}</p>}
                     </div>
@@ -468,7 +624,7 @@ export default function VoweInvitationView({
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
               {gallery.map((g) => (
-                <div key={g.id} style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 8, border: `1px solid ${pal.border}`, background: pal.alt }}>
+                <div key={g.id} style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: cardRadius, border: `1px solid ${pal.border}`, background: pal.alt }}>
                   <img src={g.url} alt={g.name || 'Galeri'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
               ))}
@@ -487,7 +643,7 @@ export default function VoweInvitationView({
               ? events
               : [{ id: 'default', invitation_id: invitation.id, event_type: 'Akad Nikah', event_name: 'Akad Nikah & Resepsi', event_date: invitation.event_date, start_time: invitation.event_time || '09:00', end_time: 'Selesai', venue_name: 'Lokasi Acara', address: '', maps_url: '' }]
             ).map((ev) => (
-              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderTop: `3px solid ${pal.accent}`, padding: 26, borderRadius: 12, textAlign: 'center' }}>
+              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderTop: `3px solid ${pal.accent}`, padding: 26, borderRadius: cardRadius, textAlign: 'center', ...glassStyle }}>
                 <h4 className="serif" style={{ fontSize: 25, fontWeight: 600, color: pal.accent, margin: '0 0 12px' }}>{ev.event_name}</h4>
                 <p style={{ fontSize: 13.5, fontWeight: 600, margin: '4px 0' }}>{formatDate(ev.event_date || invitation.event_date)}</p>
                 <p style={{ fontSize: 13, color: pal.muted, margin: '4px 0 14px' }}>
@@ -500,7 +656,7 @@ export default function VoweInvitationView({
                     href={ev.maps_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ display: 'inline-block', padding: '10px 22px', borderRadius: 6, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
+                    style={{ display: 'inline-block', padding: '10px 22px', borderRadius: pal.frameShape === 'sharp' ? 0 : 6, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
                   >
                     📍 Buka Google Maps
                   </a>
@@ -514,12 +670,9 @@ export default function VoweInvitationView({
         <section style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
           <div className="eyebrow" style={{ color: pal.accent }}>LOVE GIFT</div>
           <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 10px' }}>Kirim Hadiah Pernikahan</h3>
-          <p style={{ fontSize: 12.5, color: pal.muted, maxWidth: 480, margin: '0 auto 22px', lineHeight: 1.7 }}>
-            Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Anda juga dapat memberikan tanda kasih secara cashless:
-          </p>
-          <div style={{ display: 'grid', gap: 12, maxWidth: 440, margin: '0 auto' }}>
+          <div style={{ display: 'grid', gap: 12, maxWidth: 440, margin: '18px auto 0' }}>
             {gifts.map((g) => (
-              <div key={g.number} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: 12, padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', gap: 12 }}>
+              <div key={g.number} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: cardRadius, padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', gap: 12, ...glassStyle }}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: pal.accent }}>{g.bank}</div>
                   <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{g.number}</div>
@@ -528,7 +681,7 @@ export default function VoweInvitationView({
                 <button
                   type="button"
                   onClick={() => handleCopyBank(g.number)}
-                  style={{ padding: '8px 14px', borderRadius: 6, border: `1px solid ${pal.accent}`, background: 'transparent', color: pal.accent, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                  style={{ padding: '8px 14px', borderRadius: pal.frameShape === 'sharp' ? 0 : 6, border: `1px solid ${pal.accent}`, background: 'transparent', color: pal.accent, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
                 >
                   {copiedBank === g.number ? 'Disalin ✓' : 'Salin Rekening'}
                 </button>
@@ -544,7 +697,7 @@ export default function VoweInvitationView({
             <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Berikan Ucapan &amp; Doa Restu</h3>
           </div>
 
-          <form onSubmit={handleRsvpSubmit} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 24, borderRadius: 12, display: 'grid', gap: 12 }}>
+          <form onSubmit={handleRsvpSubmit} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 24, borderRadius: cardRadius, display: 'grid', gap: 12, ...glassStyle }}>
             <input
               className="input"
               required
@@ -593,7 +746,7 @@ export default function VoweInvitationView({
             <button
               type="submit"
               disabled={submitting}
-              style={{ padding: '13px 20px', background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', border: 0, borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+              style={{ padding: '13px 20px', background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', border: 0, borderRadius: pal.frameShape === 'sharp' ? 0 : 6, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
               {submitting ? 'Mengirim...' : 'Kirim Konfirmasi & Ucapan'}
             </button>
@@ -602,7 +755,7 @@ export default function VoweInvitationView({
           {wishes.length > 0 && (
             <div style={{ marginTop: 22, display: 'grid', gap: 10, maxHeight: 300, overflowY: 'auto' }}>
               {wishes.map((w) => (
-                <div key={w.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 15, borderRadius: 10 }}>
+                <div key={w.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 15, borderRadius: cardRadius, ...glassStyle }}>
                   <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{w.guest_name}</div>
                   <p style={{ fontSize: 12.5, color: pal.muted, margin: 0, lineHeight: 1.65 }}>{w.message}</p>
                 </div>
@@ -624,7 +777,7 @@ export default function VoweInvitationView({
         </section>
       </div>
 
-      {/* STICKY 5-ITEM BOTTOM NAV (White card w/ gold icons, or Royal Blue on Demo-62) */}
+      {/* STICKY 5-ITEM BOTTOM NAV */}
       {opened && !isPreview && (
         <nav
           style={{
@@ -635,7 +788,7 @@ export default function VoweInvitationView({
             zIndex: 40,
             background: pal.hasStars ? '#2a5ee8' : '#ffffff',
             color: pal.hasStars ? '#ffffff' : pal.accent,
-            borderRadius: 14,
+            borderRadius: pal.frameShape === 'sharp' ? 0 : 14,
             padding: '10px 18px',
             display: 'flex',
             gap: 20,
