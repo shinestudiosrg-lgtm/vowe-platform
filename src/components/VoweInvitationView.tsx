@@ -2,18 +2,11 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { callVoweApi, VoweEvent, VoweInvitation, VoweWish } from '@/lib/vowe-api';
-import { getVoweThemePreset } from '@/lib/vowe-themes';
 
 interface GalleryItem {
   id: string;
   url: string;
   name?: string;
-}
-
-interface GiftItem {
-  bank: string;
-  number: string;
-  holder: string;
 }
 
 interface Props {
@@ -24,8 +17,18 @@ interface Props {
   guestName?: string;
   guestToken?: string;
   isPreview?: boolean;
-  demoGifts?: GiftItem[];
 }
+
+const THEME_PALETTES: Record<
+  string,
+  { bg: string; alt: string; card: string; ink: string; muted: string; accent: string; border: string; isDark?: boolean }
+> = {
+  theme_heirloom: { bg: '#fffdfa', alt: '#f6f1e8', card: '#ffffff', ink: '#302b25', muted: '#7a7165', accent: '#b89a68', border: '#e9e1d5' },
+  theme_golden_hour: { bg: '#fffaf3', alt: '#f6ead9', card: '#ffffff', ink: '#3c2b1e', muted: '#8a6d54', accent: '#c48f4d', border: '#ebd8be' },
+  theme_quiet_garden: { bg: '#f8faf7', alt: '#ebf0e8', card: '#ffffff', ink: '#293529', muted: '#647364', accent: '#7b9475', border: '#d9e3d5' },
+  theme_velvet_noir: { bg: '#161412', alt: '#211d1a', card: '#28231f', ink: '#f5efe6', muted: '#b5aa99', accent: '#d2b483', border: 'rgba(210,180,131,0.28)', isDark: true },
+  theme_ivory_atelier: { bg: '#fcfbf9', alt: '#f3efe9', card: '#ffffff', ink: '#1f1d1a', muted: '#756e65', accent: '#9e8356', border: '#e3ddd3' },
+};
 
 export default function VoweInvitationView({
   invitation,
@@ -35,12 +38,10 @@ export default function VoweInvitationView({
   guestName = '',
   guestToken = '',
   isPreview = false,
-  demoGifts,
 }: Props) {
-  const pal = getVoweThemePreset(invitation.theme_id);
+  const pal = THEME_PALETTES[invitation.theme_id] || THEME_PALETTES.theme_heirloom;
   const [opened, setOpened] = useState(isPreview);
   const [musicPlaying, setMusicPlaying] = useState(false);
-  const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -100,7 +101,7 @@ export default function VoweInvitationView({
   };
 
   const formatDate = (d: string) => {
-    if (!d) return 'Minggu, 20 Juni 2027';
+    if (!d) return 'Tanggal Menyusul';
     try {
       return new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     } catch {
@@ -108,34 +109,13 @@ export default function VoweInvitationView({
     }
   };
 
-  const handleCopyBank = (num: string) => {
-    navigator.clipboard.writeText(num).catch(() => {});
-    setCopiedBank(num);
-    setTimeout(() => setCopiedBank(null), 2000);
-  };
-
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rsvpName.trim()) return;
     if (isPreview) {
-      if (message.trim()) {
-        setWishes((prev) => [
-          {
-            id: String(Date.now()),
-            invitation_id: invitation.id,
-            guest_name: rsvpName.trim(),
-            message: message.trim(),
-            created_at: new Date().toISOString(),
-            status: 'visible',
-          },
-          ...prev,
-        ]);
-        setMessage('');
-      }
-      setFeedback({ type: 'ok', text: 'Mode Demo/Preview: Ucapan ditampilkan sementara (tidak disimpan ke database).' });
+      setFeedback({ type: 'ok', text: 'Mode Preview: Form RSVP berfungsi saat undangan dipublikasikan.' });
       return;
     }
-
+    if (!rsvpName.trim()) return;
     setSubmitting(true);
     setFeedback(null);
 
@@ -172,170 +152,116 @@ export default function VoweInvitationView({
     setFeedback({ type: 'ok', text: 'Terima kasih! Konfirmasi kehadiran dan ucapan Anda telah tersimpan.' });
   };
 
-  const gifts: GiftItem[] = demoGifts || [
-    { bank: 'BCA', number: '1234 5678 90', holder: invitation.groom_full_name || invitation.groom_name },
-    { bank: 'DANA', number: '0812 3456 7890', holder: invitation.bride_full_name || invitation.bride_name },
-  ];
-
   return (
-    <div style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative', overflowX: 'hidden' }}>
+    <div style={{ background: pal.bg, color: pal.ink, minHeight: isPreview ? '100%' : '100vh', position: 'relative' }}>
       {invitation.music_url && <audio ref={audioRef} src={invitation.music_url} loop preload="none" />}
 
-      {/* COVER PEMBUKA (UndanganPlus / WeddingPress Style) */}
+      {/* COVER PEMBUKA */}
       {!opened && (
         <div
-          id="section-cover"
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            background: !pal.isFaceless && invitation.cover_image
-              ? `linear-gradient(rgba(15,12,10,0.55), rgba(15,12,10,0.78)), url(${invitation.cover_image}) center/cover no-repeat`
-              : pal.coverGradient,
-            color: '#ffffff',
+            background: invitation.cover_image
+              ? `linear-gradient(rgba(20,17,14,0.55), rgba(20,17,14,0.72)), url(${invitation.cover_image}) center/cover no-repeat`
+              : pal.alt,
+            color: invitation.cover_image ? '#ffffff' : pal.ink,
             display: 'grid',
             placeItems: 'center',
             padding: 24,
             textAlign: 'center',
           }}
         >
-          {pal.hasStars && (
-            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.65, backgroundImage: 'radial-gradient(2px 2px at 20% 25%, #fff, transparent), radial-gradient(2px 2px at 78% 18%, #f8b66f, transparent), radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent), radial-gradient(2px 2px at 85% 65%, #fff, transparent)' }} />
-          )}
-
-          <div
-            style={{
-              maxWidth: 430,
-              width: '100%',
-              padding: '44px 28px',
-              border: `1px solid ${pal.accent}`,
-              borderRadius: pal.hasArch ? '180px 180px 16px 16px' : 14,
-              background: 'rgba(15,12,10,0.35)',
-              backdropFilter: 'blur(8px)',
-              position: 'relative',
-              zIndex: 2,
-            }}
-          >
-            {pal.hasStars && <div style={{ fontSize: 24, color: pal.accent, marginBottom: 8 }}>☾ ✦</div>}
-            <div className="eyebrow" style={{ color: pal.accent, letterSpacing: '.26em' }}>WEDDING INVITATION</div>
-            <p style={{ fontSize: 12, opacity: 0.85, marginTop: 8 }}>We invited you to celebrate our wedding</p>
+          <div style={{ maxWidth: 440, width: '100%', padding: '44px 28px', border: `1px solid ${pal.accent}`, background: invitation.cover_image ? 'rgba(20,17,14,0.45)' : pal.card, backdropFilter: 'blur(8px)' }}>
+            <div className="eyebrow" style={{ color: pal.accent }}>THE WEDDING OF</div>
             <h1 className="serif" style={{ fontSize: 'clamp(38px,7vw,54px)', fontWeight: 400, margin: '18px 0', lineHeight: 1.15 }}>
-              {invitation.groom_name}
-              <span style={{ display: 'block', color: pal.accent, fontSize: '0.65em', margin: '4px 0' }}>&amp;</span>
+              {invitation.groom_name} <br />
+              <i style={{ color: pal.accent, fontSize: '0.7em' }}>&amp;</i> <br />
               {invitation.bride_name}
             </h1>
-            <p style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', opacity: 0.9 }}>
+            <p style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', opacity: 0.85 }}>
               {formatDate(invitation.event_date)}
             </p>
-            <div style={{ marginTop: 22, padding: '12px 16px', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 10, fontSize: 13 }}>
-              <span style={{ fontSize: 11, opacity: 0.78, display: 'block' }}>Kepada Yth. Bpk/Ibu/Saudara/i</span>
-              <strong style={{ fontSize: 15 }}>{guestName || 'Tamu Undangan'}</strong>
-            </div>
+            {guestName && (
+              <div style={{ marginTop: 22, padding: '10px 16px', border: `1px solid ${pal.border}`, fontSize: 13 }}>
+                <span style={{ fontSize: 11, opacity: 0.75, display: 'block' }}>Kepada Yth.</span>
+                <strong>{guestName}</strong>
+              </div>
+            )}
             <button
               type="button"
               onClick={handleOpen}
               style={{
                 marginTop: 26,
-                padding: '13px 30px',
+                padding: '13px 28px',
                 background: pal.accent,
-                color: pal.isDark ? '#181410' : '#ffffff',
+                color: '#ffffff',
                 border: 0,
-                borderRadius: 999,
+                borderRadius: 3,
                 fontSize: 12,
-                letterSpacing: '.16em',
+                letterSpacing: '.18em',
                 textTransform: 'uppercase',
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: 'pointer',
-                boxShadow: '0 10px 26px rgba(0,0,0,0.28)',
               }}
             >
-              ✉ Buka Undangan
+              Buka Undangan
             </button>
           </div>
         </div>
       )}
 
       {/* TOMBOL MUSIK MENGAMBANG */}
-      {opened && invitation.music_url && (
+      {opened && invitation.music_url && !isPreview && (
         <button
           type="button"
           onClick={toggleMusic}
           style={{
             position: 'fixed',
-            bottom: 78,
-            right: 16,
+            bottom: 20,
+            right: 20,
             zIndex: 40,
-            padding: '9px 14px',
+            padding: '10px 16px',
             borderRadius: 999,
             border: `1px solid ${pal.accent}`,
             background: pal.card,
             color: pal.ink,
-            fontSize: 11,
-            fontWeight: 600,
+            fontSize: 12,
             cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
           }}
         >
-          {musicPlaying ? '♫ Pause' : '▶ Musik'}
+          {musicPlaying ? '♫ Musik Aktif' : '▶ Putar Musik'}
         </button>
       )}
 
       {/* KONTEN UNDANGAN */}
-      <div style={{ maxWidth: 740, margin: '0 auto', padding: '56px 20px 110px' }}>
-        {/* 1. HERO + COUNTDOWN */}
-        <section id="sec-cover" style={{ textAlign: 'center', paddingBottom: 48, borderBottom: `1px solid ${pal.border}` }}>
-          {pal.hasStars && <div style={{ fontSize: 22, color: pal.accent, marginBottom: 8 }}>✦ ☾ ✦</div>}
-          <div className="eyebrow" style={{ color: pal.accent }}>{invitation.title || 'THE WEDDING OF'}</div>
-
-          {!pal.isFaceless && invitation.cover_image ? (
-            <div
-              style={{
-                width: 'min(100%, 310px)',
-                aspectRatio: '3 / 4',
-                margin: '24px auto',
-                overflow: 'hidden',
-                border: `2px solid ${pal.accent}`,
-                borderRadius: pal.hasArch ? '160px 160px 14px 14px' : 12,
-                padding: 6,
-                background: pal.card,
-              }}
-            >
-              <img src={invitation.cover_image} alt="Cover" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: pal.hasArch ? '154px 154px 10px 10px' : 8 }} />
-            </div>
-          ) : (
-            <div
-              style={{
-                width: 170,
-                height: 210,
-                margin: '24px auto',
-                borderRadius: '100px 100px 12px 12px',
-                border: `2px solid ${pal.accent}`,
-                background: pal.alt,
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <div className="serif" style={{ fontSize: 42, color: pal.accent }}>
-                {invitation.groom_name.charAt(0)}&amp;{invitation.bride_name.charAt(0)}
-              </div>
+      <div style={{ maxWidth: 760, margin: '0 auto', padding: '56px 22px 84px' }}>
+        {/* HERO */}
+        <section style={{ textAlign: 'center', paddingBottom: 48, borderBottom: `1px solid ${pal.border}` }}>
+          <div className="eyebrow" style={{ color: pal.accent }}>{invitation.title || 'UNDANGAN PERNIKAHAN'}</div>
+          {invitation.cover_image && (
+            <div style={{ width: 'min(100%, 340px)', aspectRatio: '3 / 4', margin: '26px auto', overflow: 'hidden', border: `1px solid ${pal.border}`, padding: 8, background: pal.card }}>
+              <img src={invitation.cover_image} alt="Cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
           )}
-
-          <h2 className="serif" style={{ fontSize: 'clamp(36px,6vw,54px)', fontWeight: 400, margin: '14px 0 8px' }}>
+          <h2 className="serif" style={{ fontSize: 'clamp(36px,6vw,54px)', fontWeight: 400, margin: '18px 0 10px' }}>
             {invitation.groom_name} <i style={{ color: pal.accent }}>&amp;</i> {invitation.bride_name}
           </h2>
           <p style={{ fontSize: 13, color: pal.muted, letterSpacing: '.14em', textTransform: 'uppercase' }}>
             {formatDate(invitation.event_date)} {invitation.event_time ? `· ${invitation.event_time} ${invitation.timezone || 'WIB'}` : ''}
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, maxWidth: 420, margin: '28px auto 0' }}>
+          {/* COUNTDOWN */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, maxWidth: 420, margin: '30px auto 0' }}>
             {[
               ['Hari', timeLeft.days],
               ['Jam', timeLeft.hours],
               ['Menit', timeLeft.minutes],
               ['Detik', timeLeft.seconds],
             ].map(([label, val]) => (
-              <div key={String(label)} style={{ background: pal.alt, border: `1px solid ${pal.border}`, padding: '14px 8px', borderRadius: 10 }}>
+              <div key={String(label)} style={{ background: pal.alt, border: `1px solid ${pal.border}`, padding: '14px 8px', borderRadius: 4 }}>
                 <div className="serif" style={{ fontSize: 28, color: pal.accent }}>{String(val).padStart(2, '0')}</div>
                 <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.16em', color: pal.muted }}>{label}</div>
               </div>
@@ -343,74 +269,65 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 2. MEMPELAI & AYAT AR-RUM 21 */}
-        <section id="sec-mempelai" style={{ padding: '48px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
-          <div style={{ fontSize: 18, color: pal.accent, marginBottom: 10 }}>Assalamu&apos;alaikum Warahmatullahi Wabarakatuh</div>
-          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.9, maxWidth: 560, margin: '0 auto 32px' }}>
+        {/* PEMBUKA & MEMPELAI */}
+        <section style={{ padding: '48px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+          <p style={{ fontSize: 14, color: pal.muted, lineHeight: 1.9, maxWidth: 560, margin: '0 auto 36px' }}>
             {invitation.opening_text}
           </p>
-
-          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-            <div style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 26, borderRadius: 12 }}>
+          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
+            <div style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 28, borderRadius: 4 }}>
               <div className="eyebrow" style={{ color: pal.accent }}>MEMPELAI PRIA</div>
-              <h3 className="serif" style={{ fontSize: 26, fontWeight: 400, margin: '10px 0 8px' }}>
+              <h3 className="serif" style={{ fontSize: 28, fontWeight: 400, margin: '10px 0 8px' }}>
                 {invitation.groom_full_name || invitation.groom_name}
               </h3>
               {(invitation.groom_father || invitation.groom_mother) && (
-                <p style={{ fontSize: 12.5, color: pal.muted, lineHeight: 1.7 }}>
+                <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.7 }}>
                   Putra dari {invitation.groom_father || 'Bapak'} &amp; {invitation.groom_mother || 'Ibu'}
                 </p>
               )}
             </div>
-            <div style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 26, borderRadius: 12 }}>
+            <div style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 28, borderRadius: 4 }}>
               <div className="eyebrow" style={{ color: pal.accent }}>MEMPELAI WANITA</div>
-              <h3 className="serif" style={{ fontSize: 26, fontWeight: 400, margin: '10px 0 8px' }}>
+              <h3 className="serif" style={{ fontSize: 28, fontWeight: 400, margin: '10px 0 8px' }}>
                 {invitation.bride_full_name || invitation.bride_name}
               </h3>
               {(invitation.bride_father || invitation.bride_mother) && (
-                <p style={{ fontSize: 12.5, color: pal.muted, lineHeight: 1.7 }}>
+                <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.7 }}>
                   Putri dari {invitation.bride_father || 'Bapak'} &amp; {invitation.bride_mother || 'Ibu'}
                 </p>
               )}
             </div>
           </div>
-
-          <div style={{ marginTop: 30, padding: 22, background: pal.alt, borderRadius: 12, border: `1px solid ${pal.border}` }}>
-            <p style={{ fontSize: 12.5, fontStyle: 'italic', color: pal.muted, lineHeight: 1.85, margin: 0 }}>
-              &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.&rdquo;
-            </p>
-            <div style={{ fontSize: 11, fontWeight: 700, color: pal.accent, marginTop: 8 }}>(QS. Ar-Rum : 21)</div>
-          </div>
         </section>
 
-        {/* 3. RANGKAIAN ACARA */}
-        <section id="sec-acara" style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
-          <div style={{ textAlign: 'center', marginBottom: 26 }}>
-            <div className="eyebrow" style={{ color: pal.accent }}>SAVE THE DATE</div>
-            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Akad &amp; Resepsi</h3>
+        {/* DETAIL ACARA & MAPS */}
+        <section style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
+          <div style={{ textAlign: 'center', marginBottom: 28 }}>
+            <div className="eyebrow" style={{ color: pal.accent }}>RANGKAIAN ACARA</div>
+            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Waktu &amp; Lokasi</h3>
           </div>
-          <div style={{ display: 'grid', gap: 16 }}>
+          <div style={{ display: 'grid', gap: 18 }}>
             {(events.length > 0
               ? events
-              : [{ id: 'default', invitation_id: invitation.id, event_type: 'akad', event_name: 'Akad Nikah & Resepsi', event_date: invitation.event_date, start_time: invitation.event_time || '09:00', end_time: 'Selesai', venue_name: 'Lokasi Acara', address: '', maps_url: '' }]
+              : [{ id: 'default', invitation_id: invitation.id, event_type: 'akad', event_name: 'Akad & Resepsi', event_date: invitation.event_date, start_time: invitation.event_time || '09:00', end_time: 'Selesai', venue_name: 'Lokasi Acara', address: '', maps_url: '' }]
             ).map((ev) => (
-              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 26, borderRadius: 12, textAlign: 'center' }}>
+              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 28, borderRadius: 4, textAlign: 'center' }}>
                 <div className="eyebrow" style={{ color: pal.accent }}>{ev.event_type}</div>
-                <h4 className="serif" style={{ fontSize: 26, fontWeight: 400, margin: '8px 0 10px' }}>{ev.event_name}</h4>
+                <h4 className="serif" style={{ fontSize: 26, fontWeight: 400, margin: '8px 0 12px' }}>{ev.event_name}</h4>
                 <p style={{ fontSize: 14, fontWeight: 600, margin: '4px 0' }}>{formatDate(ev.event_date || invitation.event_date)}</p>
                 <p style={{ fontSize: 13, color: pal.muted, margin: '4px 0 12px' }}>
                   {ev.start_time} – {ev.end_time} {invitation.timezone || 'WIB'}
                 </p>
                 <p style={{ fontSize: 14, fontWeight: 600, margin: '6px 0 4px' }}>{ev.venue_name}</p>
-                {ev.address && <p style={{ fontSize: 12.5, color: pal.muted, maxWidth: 460, margin: '0 auto 14px' }}>{ev.address}</p>}
+                {ev.address && <p style={{ fontSize: 13, color: pal.muted, maxWidth: 460, margin: '0 auto 14px' }}>{ev.address}</p>}
                 {ev.maps_url && (
                   <a
                     href={ev.maps_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ display: 'inline-block', marginTop: 6, padding: '10px 22px', borderRadius: 999, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
+                    style={{ display: 'inline-block', marginTop: 8, padding: '10px 22px', border: `1px solid ${pal.accent}`, color: pal.accent, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase' }}
                   >
-                    📍 Buka Google Maps
+                    Buka Google Maps ↗
                   </a>
                 )}
               </div>
@@ -418,27 +335,27 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 4. LOVE STORY */}
+        {/* CERITA PASANGAN */}
         {invitation.story_text && (
           <section style={{ padding: '48px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
             <div className="eyebrow" style={{ color: pal.accent }}>OUR STORY</div>
-            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0 18px' }}>Kisah Cinta Kami</h3>
-            <div style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 26, borderRadius: 12, textAlign: 'left' }}>
-              <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.9, margin: 0, whiteSpace: 'pre-line' }}>{invitation.story_text}</p>
-            </div>
+            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0 18px' }}>Kisah Kami</h3>
+            <p style={{ fontSize: 14, color: pal.muted, lineHeight: 1.95, maxWidth: 580, margin: '0 auto', whiteSpace: 'pre-line' }}>
+              {invitation.story_text}
+            </p>
           </section>
         )}
 
-        {/* 5. GALERI FOTO (Khusus Tema Berfoto) */}
-        {!pal.isFaceless && gallery.length > 0 && (
-          <section id="sec-galeri" style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
+        {/* GALERI FOTO */}
+        {gallery.length > 0 && (
+          <section style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
-              <div className="eyebrow" style={{ color: pal.accent }}>OUR MOMENT</div>
-              <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Wedding Gallery</h3>
+              <div className="eyebrow" style={{ color: pal.accent }}>MOMENTS</div>
+              <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Galeri Foto</h3>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
               {gallery.map((g) => (
-                <div key={g.id} style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: 10, border: `1px solid ${pal.border}`, background: pal.alt }}>
+                <div key={g.id} style={{ aspectRatio: '3 / 4', overflow: 'hidden', border: `1px solid ${pal.border}`, background: pal.alt }}>
                   <img src={g.url} alt={g.name || 'Galeri'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
               ))}
@@ -446,41 +363,14 @@ export default function VoweInvitationView({
           </section>
         )}
 
-        {/* 6. KIRIM HADIAH / LOVE GIFT */}
-        <section style={{ padding: '48px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>LOVE GIFT</div>
-          <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 10px' }}>Kirim Hadiah Pernikahan</h3>
-          <p style={{ fontSize: 12.5, color: pal.muted, maxWidth: 460, margin: '0 auto 22px', lineHeight: 1.7 }}>
-            Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika memberi adalah ungkapan tanda kasih Anda, Anda dapat memberi kado secara cashless:
-          </p>
-          <div style={{ display: 'grid', gap: 12, maxWidth: 440, margin: '0 auto' }}>
-            {gifts.map((g) => (
-              <div key={g.number} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: 12, padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', gap: 12 }}>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: pal.accent }}>{g.bank}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{g.number}</div>
-                  <div style={{ fontSize: 12, color: pal.muted }}>a.n. {g.holder}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyBank(g.number)}
-                  style={{ padding: '8px 14px', borderRadius: 8, border: `1px solid ${pal.accent}`, background: 'transparent', color: pal.accent, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
-                >
-                  {copiedBank === g.number ? 'Disalin ✓' : 'Salin Rekening'}
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 7. RSVP & UCAPAN */}
-        <section id="sec-ucapan" style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
-          <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <div className="eyebrow" style={{ color: pal.accent }}>WISHES &amp; RSVP</div>
-            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>Beri Doa &amp; Ucapan</h3>
+        {/* RSVP & UCAPAN */}
+        <section style={{ padding: '48px 0', borderBottom: `1px solid ${pal.border}` }}>
+          <div style={{ textAlign: 'center', marginBottom: 26 }}>
+            <div className="eyebrow" style={{ color: pal.accent }}>KEHADIRAN &amp; DOA</div>
+            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '8px 0' }}>RSVP &amp; Ucapan</h3>
           </div>
 
-          <form onSubmit={handleRsvpSubmit} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 24, borderRadius: 12, display: 'grid', gap: 12 }}>
+          <form onSubmit={handleRsvpSubmit} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 26, borderRadius: 4, display: 'grid', gap: 14 }}>
             <input
               className="input"
               required
@@ -507,6 +397,7 @@ export default function VoweInvitationView({
                 max={20}
                 value={guestCount}
                 onChange={(e) => setGuestCount(Number(e.target.value))}
+                placeholder="Jumlah tamu"
                 style={{ background: pal.bg, color: pal.ink, borderColor: pal.border }}
               />
             </div>
@@ -526,69 +417,40 @@ export default function VoweInvitationView({
               style={{ background: pal.bg, color: pal.ink, borderColor: pal.border }}
             />
             {feedback && (
-              <p style={{ fontSize: 12, color: feedback.type === 'ok' ? '#16a34a' : '#dc2626', margin: 0 }}>{feedback.text}</p>
+              <p style={{ fontSize: 12, color: feedback.type === 'ok' ? '#287a48' : '#b42318', margin: 0 }}>{feedback.text}</p>
             )}
             <button
               type="submit"
               disabled={submitting}
-              style={{ padding: '13px 20px', background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', border: 0, borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+              style={{ padding: '13px 20px', background: pal.accent, color: '#ffffff', border: 0, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
             >
               {submitting ? 'Mengirim...' : 'Kirim Konfirmasi & Ucapan'}
             </button>
           </form>
 
           {wishes.length > 0 && (
-            <div style={{ marginTop: 22, display: 'grid', gap: 10, maxHeight: 300, overflowY: 'auto' }}>
+            <div style={{ marginTop: 24, display: 'grid', gap: 10, maxHeight: 320, overflowY: 'auto' }}>
               {wishes.map((w) => (
-                <div key={w.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 15, borderRadius: 10 }}>
+                <div key={w.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: 16, borderRadius: 4 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{w.guest_name}</div>
-                  <p style={{ fontSize: 12.5, color: pal.muted, margin: 0, lineHeight: 1.65 }}>{w.message}</p>
+                  <p style={{ fontSize: 13, color: pal.muted, margin: 0, lineHeight: 1.7 }}>{w.message}</p>
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* 8. PENUTUP TERIMA KASIH */}
+        {/* PENUTUP */}
         <section style={{ paddingTop: 48, textAlign: 'center' }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>TERIMA KASIH</div>
-          <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.9, maxWidth: 500, margin: '12px auto 18px' }}>
+          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.9, maxWidth: 520, margin: '0 auto 18px' }}>
             {invitation.closing_text}
           </p>
-          <div className="serif" style={{ fontSize: 30, color: pal.accent }}>
+          <div className="serif" style={{ fontSize: 28, color: pal.accent }}>
             {invitation.groom_name} &amp; {invitation.bride_name}
           </div>
-          <p style={{ fontSize: 11, color: pal.muted, marginTop: 22 }}>Vowé Digital Invitation · {pal.name}</p>
+          <p style={{ fontSize: 11, color: pal.muted, marginTop: 22 }}>Vowé Digital Invitation</p>
         </section>
       </div>
-
-      {/* STICKY 5-ITEM BOTTOM NAV (Signature UndanganPlus / WeddingPress) */}
-      {opened && !isPreview && (
-        <nav
-          style={{
-            position: 'fixed',
-            bottom: 14,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 40,
-            background: pal.navBg,
-            color: '#ffffff',
-            borderRadius: 999,
-            padding: '8px 14px',
-            display: 'flex',
-            gap: 14,
-            fontSize: 11,
-            fontWeight: 600,
-            boxShadow: '0 10px 28px rgba(0,0,0,0.28)',
-          }}
-        >
-          <a href="#sec-cover" style={{ color: '#fff' }}>Cover</a>
-          <a href="#sec-mempelai" style={{ color: '#fff' }}>Mempelai</a>
-          <a href="#sec-acara" style={{ color: '#fff' }}>Acara</a>
-          {!pal.isFaceless && gallery.length > 0 && <a href="#sec-galeri" style={{ color: '#fff' }}>Galeri</a>}
-          <a href="#sec-ucapan" style={{ color: '#fff' }}>Ucapan</a>
-        </nav>
-      )}
       <style>{`@media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}`}</style>
     </div>
   );
