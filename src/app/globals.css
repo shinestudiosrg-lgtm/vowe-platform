@@ -55,12 +55,24 @@ a{color:inherit;text-decoration:none}
 .vowe-anim-sway { animation: voweSway 5s ease-in-out infinite; transform-origin: top left; }
 .vowe-anim-kenburns { animation: voweKenBurns 18s ease-in-out infinite; }
 
-/* ── SCROLL-TRIGGERED PREMIUM REVEAL ANIMATIONS ── */
-.vowe-reveal { opacity: 0; transform: translateY(34px); transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
-.vowe-reveal-left { opacity: 0; transform: translateX(-36px); transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
-.vowe-reveal-right { opacity: 0; transform: translateX(36px); transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
-.vowe-reveal-zoom { opacity: 0; transform: scale(0.92); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
-.vowe-in { opacity: 1 !important; transform: none !important; }
+/* ── SCROLL-TRIGGERED 3D PERSPECTIVE & PREMIUM REVEAL ANIMATIONS ── */
+.vowe-reveal { opacity: 0; transform: perspective(1000px) rotateX(10deg) translateY(38px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.vowe-reveal-left { opacity: 0; transform: perspective(1000px) rotateY(-12deg) translateX(-38px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.vowe-reveal-right { opacity: 0; transform: perspective(1000px) rotateY(12deg) translateX(38px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.vowe-reveal-zoom { opacity: 0; transform: perspective(1000px) translateZ(-60px) scale(0.9); transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+.vowe-in { opacity: 1 !important; transform: perspective(1000px) rotateX(0) rotateY(0) translate(0, 0) scale(1) !important; }
+
+.vowe-3d-card { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease; transform-style: preserve-3d; }
+.vowe-3d-card:hover { transform: perspective(1000px) rotateX(2deg) rotateY(-2deg) translateY(-4px); box-shadow: 0 22px 44px rgba(0,0,0,0.12); }
+
+@keyframes voweButterfly {
+  0% { transform: translate(0, 0) rotate(-8deg) scale(1); }
+  25% { transform: translate(35px, -28px) rotate(6deg) scale(0.92); }
+  50% { transform: translate(-20px, -55px) rotate(-10deg) scale(1.04); }
+  75% { transform: translate(28px, -25px) rotate(8deg) scale(0.95); }
+  100% { transform: translate(0, 0) rotate(-8deg) scale(1); }
+}
+.vowe-butterfly { animation: voweButterfly 9s ease-in-out infinite; }
 
 @keyframes voweShoot {
   0% { transform: translate(0, 0) rotate(-35deg); opacity: 0; }

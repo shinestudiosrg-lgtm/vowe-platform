@@ -83,6 +83,7 @@ export default function VoweInvitationView({
   const [opened, setOpened] = useState(isPreview);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
+  const [showGiftCard, setShowGiftCard] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
   const [activeRitual, setActiveRitual] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -409,6 +410,17 @@ export default function VoweInvitationView({
             </svg>
           </>
         )}
+
+        {/* 3D Fluttering Butterfly (Signature @safsa.invite aesthetic) */}
+        <svg
+          className="vowe-butterfly"
+          style={{ position: 'absolute', top: '42%', left: '54%', width: 32, height: 28, color: pal.accent, opacity: 0.65 }}
+          viewBox="0 0 40 32"
+          fill="currentColor"
+        >
+          <path d="M20 14 C12 2, 2 4, 4 14 C6 20, 14 18, 20 16 C26 18, 34 20, 36 14 C38 4, 28 2, 20 14 Z" />
+          <path d="M20 16 C14 18, 8 24, 12 29 C16 32, 19 24, 20 18 C21 24, 24 32, 28 29 C32 24, 26 18, 20 16 Z" opacity="0.75" />
+        </svg>
       </div>
 
       {/* COVER PEMBUKA */}
@@ -505,30 +517,49 @@ export default function VoweInvitationView({
         </div>
       )}
 
-      {/* TOMBOL MUSIK MENGAMBANG */}
-      {opened && invitation.music_url && (
-        <button
-          type="button"
-          onClick={toggleMusic}
-          style={{
-            position: 'fixed',
-            bottom: 84,
-            right: 18,
-            zIndex: 40,
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            border: 0,
-            background: pal.accent,
-            color: '#ffffff',
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
-          }}
-        >
-          {musicPlaying ? '❚❚' : '▶'}
-        </button>
+      {/* TOMBOL SCROLL TO TOP + MUSIK MENGAMBANG (Matches video bottom-right) */}
+      {opened && !isPreview && (
+        <div style={{ position: 'fixed', bottom: 84, right: 18, zIndex: 40, display: 'grid', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              border: `1px solid ${pal.border}`,
+              background: pal.card,
+              color: pal.ink,
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 6px 16px rgba(0,0,0,0.16)',
+            }}
+            title="Kembali ke Atas"
+          >
+            ▲
+          </button>
+          {invitation.music_url && (
+            <button
+              type="button"
+              onClick={toggleMusic}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: '50%',
+                border: 0,
+                background: pal.accent,
+                color: '#ffffff',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
+              }}
+            >
+              {musicPlaying ? '❚❚' : '▶'}
+            </button>
+          )}
+        </div>
       )}
 
       {/* 1. HERO SECTION */}
@@ -567,12 +598,11 @@ export default function VoweInvitationView({
           </div>
         </div>
 
-        {/* OCEAN WAVE SVG FOR WAVE THEMES */}
-        {pal.animStyle === 'waves' && (
-          <svg style={{ position: 'absolute', bottom: -1, left: 0, right: 0, width: '100%', height: 64 }} viewBox="0 0 1200 100" preserveAspectRatio="none">
-            <path d="M0,40 C300,100 900,0 1200,50 L1200,100 L0,100 Z" fill={pal.bg} />
-          </svg>
-        )}
+        {/* LAYERED WAVY PAPER DIVIDER (Matches @safsa.invite video) */}
+        <svg style={{ position: 'absolute', bottom: -1, left: 0, right: 0, width: '100%', height: 68 }} viewBox="0 0 1200 100" preserveAspectRatio="none">
+          <path d="M0,30 C280,90 620,10 1200,55 L1200,100 L0,100 Z" fill={pal.accent} fillOpacity="0.28" />
+          <path d="M0,55 C350,5 850,95 1200,35 L1200,100 L0,100 Z" fill={pal.bg} />
+        </svg>
       </section>
 
       {/* KONTEN UTAMA */}
@@ -742,18 +772,34 @@ export default function VoweInvitationView({
           </section>
         )}
 
-        {/* 6. AKAD & RESEPSI */}
+        {/* 6. AKAD & RESEPSI (3D Stacked Arch Cards + Embedded Map Preview) */}
         <section id="sec-acara" className="vowe-reveal" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
           <div style={{ textAlign: 'center', marginBottom: 26 }}>
-            <div className="eyebrow" style={{ color: pal.accent }}>WEDDING EVENT</div>
+            <div className="eyebrow" style={{ color: pal.accent }}>SAVE THE DATE</div>
             <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '6px 0' }}>Akad &amp; Resepsi</h3>
           </div>
-          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: events.length > 1 ? '1fr 1fr' : '1fr', gap: 18 }}>
+          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: events.length > 1 ? '1fr 1fr' : '1fr', gap: 22 }}>
             {(events.length > 0
               ? events
               : [{ id: 'default', invitation_id: invitation.id, event_type: 'Akad Nikah', event_name: 'Akad Nikah & Resepsi', event_date: invitation.event_date, start_time: invitation.event_time || '09:00', end_time: 'Selesai', venue_name: 'Lokasi Acara', address: '', maps_url: '' }]
             ).map((ev) => (
-              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderTop: `3px solid ${pal.accent}`, padding: 26, borderRadius: cardRadius, textAlign: 'center', ...glassStyle }}>
+              <div
+                key={ev.id}
+                className="vowe-3d-card"
+                style={{
+                  background: pal.card,
+                  border: `1px solid ${pal.border}`,
+                  borderTop: `4px solid ${pal.accent}`,
+                  padding: '32px 24px 26px',
+                  borderRadius: '180px 180px 14px 14px',
+                  textAlign: 'center',
+                  boxShadow: '0 14px 30px rgba(0,0,0,0.06)',
+                  ...glassStyle,
+                }}
+              >
+                <div style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: pal.accent, fontWeight: 700, marginBottom: 8 }}>
+                  {ev.event_type}
+                </div>
                 <h4 className="serif" style={{ fontSize: 25, fontWeight: 600, color: pal.accent, margin: '0 0 12px' }}>{ev.event_name}</h4>
                 <p style={{ fontSize: 13.5, fontWeight: 600, margin: '4px 0' }}>{formatDate(ev.event_date || invitation.event_date)}</p>
                 <p style={{ fontSize: 13, color: pal.muted, margin: '4px 0 14px' }}>
@@ -766,9 +812,9 @@ export default function VoweInvitationView({
                     href={ev.maps_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ display: 'inline-block', padding: '10px 22px', borderRadius: pal.frameShape === 'sharp' ? 0 : 6, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
+                    style={{ display: 'inline-block', padding: '10px 22px', borderRadius: pal.frameShape === 'sharp' ? 0 : 8, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
                   >
-                    📍 Buka Google Maps
+                    📍 GOOGLE MAPS
                   </a>
                 )}
               </div>
@@ -776,28 +822,66 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 7. KIRIM HADIAH */}
-        <section style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>LOVE GIFT</div>
-          <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 10px' }}>Kirim Hadiah Pernikahan</h3>
-          <div style={{ display: 'grid', gap: 12, maxWidth: 440, margin: '18px auto 0' }}>
-            {gifts.map((g) => (
-              <div key={g.number} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: cardRadius, padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', gap: 12, ...glassStyle }}>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: pal.accent }}>{g.bank}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{g.number}</div>
-                  <div style={{ fontSize: 12, color: pal.muted }}>a.n. {g.holder}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyBank(g.number)}
-                  style={{ padding: '8px 14px', borderRadius: pal.frameShape === 'sharp' ? 0 : 6, border: `1px solid ${pal.accent}`, background: 'transparent', color: pal.accent, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+        {/* 7. WEDDING GIFT (Toggleable 3D Metallic ATM Card, Matches Video) */}
+        <section className="vowe-reveal-zoom" style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+          <div className="eyebrow" style={{ color: pal.accent }}>WEDDING GIFT</div>
+          <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 10px' }}>Tanda Kasih</h3>
+          <p style={{ fontSize: 12.5, color: pal.muted, maxWidth: 460, margin: '0 auto 18px', lineHeight: 1.7 }}>
+            Tanpa mengurangi rasa hormat, bagi Anda yang ingin memberikan tanda kasih untuk kami, dapat melalui:
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowGiftCard((v) => !v)}
+            style={{
+              padding: '11px 24px',
+              borderRadius: 8,
+              border: `1px solid ${pal.accent}`,
+              background: showGiftCard ? pal.alt : pal.accent,
+              color: showGiftCard ? pal.accent : (pal.isDark ? '#181410' : '#ffffff'),
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              marginBottom: showGiftCard ? 22 : 0,
+            }}
+          >
+            {showGiftCard ? '✕ Tutup Rekening' : '💳 Lihat Rekening'}
+          </button>
+
+          {showGiftCard && (
+            <div style={{ display: 'grid', gap: 14, maxWidth: 420, margin: '0 auto' }}>
+              {gifts.map((g) => (
+                <div
+                  key={g.number}
+                  className="vowe-3d-card"
+                  style={{
+                    background: 'linear-gradient(135deg, #f3ede2 0%, #dfd3be 100%)',
+                    color: '#2b241d',
+                    borderRadius: 14,
+                    padding: '20px 22px',
+                    textAlign: 'left',
+                    boxShadow: '0 14px 28px rgba(0,0,0,0.12)',
+                    border: '1px solid rgba(168,135,94,0.4)',
+                  }}
                 >
-                  {copiedBank === g.number ? 'Disalin ✓' : 'Salin Rekening'}
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                    <div style={{ width: 34, height: 24, borderRadius: 4, background: 'linear-gradient(135deg,#d4af37,#f3d988)', border: '1px solid #b58f24' }} />
+                    <strong style={{ fontSize: 16, letterSpacing: '.08em', color: '#1d4ed8' }}>{g.bank}</strong>
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.1em', marginBottom: 6 }}>{g.number}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 12, fontWeight: 600 }}>a.n. {g.holder}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyBank(g.number)}
+                      style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #8c7046', background: '#fffdfa', color: '#3b2e22', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {copiedBank === g.number ? 'Disalin ✓' : 'Salin'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* 8. BERI DOA & UCAPAN + RSVP */}
