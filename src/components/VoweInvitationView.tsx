@@ -439,38 +439,106 @@ export default function VoweInvitationView({
             zIndex: 50,
             background: pal.hasStars
               ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 48%, #0d0c3a 100%)'
-              : !pal.isFaceless && invitation.cover_image
-                ? `linear-gradient(rgba(22,16,10,0.48), rgba(22,16,10,0.75)), url(${invitation.cover_image}) center/cover no-repeat`
-                : pal.coverGradient,
-            color: '#ffffff',
+              : pal.coverGradient,
+            color: pal.hasStars || pal.isDark ? '#ffffff' : pal.ink,
             display: 'grid',
             placeItems: 'center',
-            padding: 28,
+            padding: 24,
             textAlign: pal.hasStars ? 'left' : 'center',
             transition: 'transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.65s ease',
             transform: opening3D ? 'perspective(1400px) rotateX(18deg) scale(1.12)' : 'perspective(1400px) rotateX(0deg) scale(1)',
             opacity: opening3D ? 0 : 1,
+            overflow: 'hidden',
           }}
         >
-          <VoweScene3D accentColor={pal.accent} variant="cover" />
+          {/* Subtle photo texture blended with theme coverGradient so every theme keeps its own color identity */}
+          {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage: `url(${invitation.cover_image})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                opacity: pal.isDark ? 0.24 : 0.2,
+                mixBlendMode: 'luminosity',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
+          {/* Theme-specific cultural / geometric pattern overlay on cover */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              opacity: 0.55,
+              ...getPatternStyle(pal.bgPattern, pal.accent),
+            }}
+          />
+
+          <VoweScene3D accentColor={pal.accent} variant="cover" animStyle={pal.animStyle} />
           {pal.hasStars && (
             <div style={{ position: 'absolute', top: -18, left: '44%', width: 92, height: 92, borderRadius: '50%', boxShadow: '18px 14px 0 0 #6dd5fa', opacity: 0.65, transform: 'rotate(20deg)' }} />
           )}
 
           <div
             style={{
-              maxWidth: 450,
+              maxWidth: pal.frameShape === 'sharp' ? 430 : 450,
               width: '100%',
               position: 'relative',
               zIndex: 2,
-              padding: pal.hasStars ? 0 : '36px 24px',
-              borderRadius: pal.hasArch ? '190px 190px 14px 14px' : cardRadius,
-              border: pal.hasStars ? 'none' : `1px solid ${pal.accent}88`,
-              background: pal.hasStars ? 'transparent' : 'rgba(15,12,10,0.34)',
-              backdropFilter: pal.hasStars ? 'none' : 'blur(6px)',
+              padding: pal.hasStars ? 0 : pal.frameShape === 'arch' ? '40px 26px 32px' : '34px 26px',
+              borderRadius: pal.hasArch || pal.frameShape === 'arch'
+                ? '220px 220px 18px 18px'
+                : pal.frameShape === 'pill'
+                  ? 36
+                  : pal.frameShape === 'sharp'
+                    ? 0
+                    : 18,
+              border: pal.hasStars
+                ? 'none'
+                : pal.frameShape === 'arch'
+                  ? `2px solid ${pal.accent}`
+                  : `1.5px solid ${pal.accent}99`,
+              boxShadow: pal.hasStars
+                ? 'none'
+                : pal.frameShape === 'sharp'
+                  ? `10px 10px 0 ${pal.accent}, 0 24px 50px rgba(0,0,0,0.3)`
+                  : pal.frameShape === 'glass'
+                    ? `0 0 40px ${pal.accent}33, 0 24px 60px rgba(0,0,0,0.45)`
+                    : '0 24px 60px rgba(0,0,0,0.28)',
+              background: pal.hasStars
+                ? 'transparent'
+                : pal.isDark || pal.frameShape === 'glass'
+                  ? 'rgba(14,12,18,0.68)'
+                  : `${pal.card}eb`,
+              color: pal.hasStars || pal.isDark || pal.frameShape === 'glass' ? '#ffffff' : pal.ink,
+              backdropFilter: pal.hasStars ? 'none' : 'blur(12px)',
             }}
           >
             <CulturalOrnament culture={culture.culture} color={pal.accent} />
+
+            {/* Optional circular/arch portrait medallion for photo themes (not faceless, not stars) */}
+            {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
+              <div
+                style={{
+                  width: pal.frameShape === 'sharp' ? 88 : 96,
+                  height: pal.frameShape === 'sharp' ? 88 : 96,
+                  margin: '4px auto 14px',
+                  borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'arch' ? '999px 999px 14px 14px' : '50%',
+                  overflow: 'hidden',
+                  border: `2.5px solid ${pal.accent}`,
+                  boxShadow: `0 8px 22px ${pal.accent}44`,
+                }}
+              >
+                <img
+                  src={invitation.cover_image}
+                  alt={`${invitation.groom_name} & ${invitation.bride_name}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+            )}
 
             {pal.hasStars ? (
               <>
@@ -493,16 +561,36 @@ export default function VoweInvitationView({
               </>
             ) : (
               <>
-                <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
-                  WEDDING INVITATION
+                <div style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', marginBottom: 6, color: pal.accent, fontWeight: 700 }}>
+                  {culture.label}
                 </div>
-                <h1 className="serif" style={{ fontSize: 'clamp(38px, 8vw, 58px)', fontWeight: 700, lineHeight: 1.08, margin: '0 0 12px', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 12.5, fontStyle: 'italic', opacity: 0.85, marginBottom: 10 }}>
+                  {culture.greeting}
+                </div>
+                <h1
+                  className="serif"
+                  style={{
+                    fontSize: pal.frameShape === 'sharp' ? 'clamp(32px, 7vw, 48px)' : 'clamp(36px, 8vw, 54px)',
+                    fontWeight: 700,
+                    lineHeight: 1.06,
+                    margin: '0 0 10px',
+                    textTransform: pal.frameShape === 'pill' ? 'none' : 'uppercase',
+                  }}
+                >
                   {invitation.groom_name} &amp; {invitation.bride_name}
                 </h1>
-                <p style={{ fontSize: 13, margin: '0 0 20px', opacity: 0.9 }}>{formatDate(invitation.event_date)}</p>
-                <div style={{ background: 'rgba(15,12,10,0.48)', borderRadius: 8, padding: '14px 18px', marginBottom: 22 }}>
-                  <div style={{ fontSize: 11.5, opacity: 0.85 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
-                  <div className="serif" style={{ fontSize: 19, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
+                <p style={{ fontSize: 13, margin: '0 0 18px', opacity: 0.85 }}>{formatDate(invitation.event_date)}</p>
+                <div
+                  style={{
+                    background: pal.isDark || pal.frameShape === 'glass' ? 'rgba(255,255,255,0.08)' : pal.alt,
+                    border: `1px solid ${pal.accent}44`,
+                    borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'pill' ? 999 : 10,
+                    padding: '12px 18px',
+                    marginBottom: 20,
+                  }}
+                >
+                  <div style={{ fontSize: 11, opacity: 0.78 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
+                  <div className="serif" style={{ fontSize: 19, fontWeight: 700, margin: '3px 0' }}>{guestName || 'Tamu Undangan'}</div>
                 </div>
               </>
             )}
@@ -511,15 +599,17 @@ export default function VoweInvitationView({
               type="button"
               onClick={handleOpen}
               style={{
-                padding: '13px 28px',
+                padding: '13px 30px',
                 background: pal.accent,
                 color: pal.hasStars || pal.isDark ? '#1c1814' : '#ffffff',
                 border: 0,
-                borderRadius: pal.frameShape === 'sharp' ? 0 : 8,
+                borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'pill' ? 999 : 10,
                 fontSize: 13,
                 fontWeight: 700,
+                letterSpacing: pal.frameShape === 'sharp' ? '.14em' : '.04em',
+                textTransform: pal.frameShape === 'sharp' ? 'uppercase' : 'none',
                 cursor: 'pointer',
-                boxShadow: '0 10px 26px rgba(0,0,0,0.32)',
+                boxShadow: '0 10px 26px rgba(0,0,0,0.28)',
               }}
             >
               ✉ Buka Undangan
@@ -580,10 +670,8 @@ export default function VoweInvitationView({
           minHeight: '84vh',
           background: pal.hasStars
             ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 55%, #0d0c3a 100%)'
-            : !pal.isFaceless && invitation.cover_image
-              ? `linear-gradient(rgba(30,22,12,0.42), rgba(30,22,12,0.72)), url(${invitation.cover_image}) center/cover no-repeat`
-              : pal.coverGradient,
-          color: '#ffffff',
+            : pal.coverGradient,
+          color: pal.hasStars || pal.isDark ? '#ffffff' : pal.ink,
           display: 'grid',
           placeItems: 'center',
           textAlign: 'center',
@@ -593,19 +681,67 @@ export default function VoweInvitationView({
           overflow: 'hidden',
         }}
       >
-        <VoweScene3D accentColor={pal.accent} variant="hero" />
-        <div style={{ maxWidth: 640, width: '100%', position: 'relative', zIndex: 2 }}>
+        {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: `url(${invitation.cover_image})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              opacity: pal.isDark ? 0.24 : 0.18,
+              mixBlendMode: 'luminosity',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: 0.55,
+            ...getPatternStyle(pal.bgPattern, pal.accent),
+          }}
+        />
+        <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
+        <div
+          style={{
+            maxWidth: 620,
+            width: '100%',
+            position: 'relative',
+            zIndex: 2,
+            padding: pal.hasStars ? 0 : '36px 26px',
+            borderRadius: pal.hasArch || pal.frameShape === 'arch' ? '220px 220px 18px 18px' : cardRadius,
+            border: pal.hasStars ? 'none' : `1.5px solid ${pal.accent}88`,
+            background: pal.hasStars ? 'transparent' : pal.isDark || pal.frameShape === 'glass' ? 'rgba(14,12,18,0.62)' : `${pal.card}e0`,
+            backdropFilter: pal.hasStars ? 'none' : 'blur(10px)',
+          }}
+        >
           <CulturalOrnament culture={culture.culture} color={pal.accent} />
-          <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
+          <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 6, color: pal.accent, fontWeight: 700 }}>
             {culture.label}
           </div>
-          <h2 className="serif" style={{ fontSize: 'clamp(42px, 8vw, 66px)', fontWeight: 700, margin: '0 0 10px', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: 13, fontStyle: 'italic', opacity: 0.85, marginBottom: 10 }}>
+            {culture.greeting}
+          </div>
+          <h2 className="serif" style={{ fontSize: 'clamp(40px, 8vw, 64px)', fontWeight: 700, margin: '0 0 10px', textTransform: pal.frameShape === 'pill' ? 'none' : 'uppercase' }}>
             {invitation.groom_name} &amp; {invitation.bride_name}
           </h2>
-          <p style={{ fontSize: 14, opacity: 0.95, margin: '0 0 26px' }}>{formatDate(invitation.event_date)}</p>
+          <p style={{ fontSize: 14, opacity: 0.9, margin: '0 0 24px' }}>{formatDate(invitation.event_date)}</p>
 
-          <div style={{ maxWidth: 420, margin: '0 auto', background: 'rgba(20,16,12,0.52)', borderRadius: cardRadius, padding: '16px 20px', backdropFilter: 'blur(6px)' }}>
-            <div style={{ fontSize: 12, opacity: 0.85 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
+          <div
+            style={{
+              maxWidth: 420,
+              margin: '0 auto',
+              background: pal.isDark || pal.hasStars || pal.frameShape === 'glass' ? 'rgba(255,255,255,0.08)' : pal.alt,
+              border: `1px solid ${pal.accent}44`,
+              borderRadius: pal.frameShape === 'pill' ? 999 : cardRadius,
+              padding: '14px 20px',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            <div style={{ fontSize: 12, opacity: 0.82 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
             <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
           </div>
         </div>

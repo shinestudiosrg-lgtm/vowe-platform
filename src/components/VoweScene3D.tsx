@@ -6,9 +6,10 @@ import * as THREE from 'three';
 interface VoweScene3DProps {
   accentColor: string;
   variant?: 'cover' | 'hero';
+  animStyle?: string;
 }
 
-export default function VoweScene3D({ accentColor, variant = 'hero' }: VoweScene3DProps) {
+export default function VoweScene3D({ accentColor, variant = 'hero', animStyle = 'petals' }: VoweScene3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -54,39 +55,60 @@ export default function VoweScene3D({ accentColor, variant = 'hero' }: VoweScene
       emissiveIntensity: 0.15,
     });
 
-    // 1. Interlocking 3D Wedding Rings
-    const ringGeo = new THREE.TorusGeometry(0.85, 0.07, 16, 48);
+    // 1. Primary 3D Hero/Cover Objects (varies per theme animStyle)
+    const isStarOrAurora = animStyle === 'stars' || animStyle === 'aurora';
+    const isWaves = animStyle === 'waves';
+    const isMinimal = animStyle === 'minimal';
+    const isGold = animStyle === 'gold-embers';
+
+    const ringGeo = isWaves
+      ? new THREE.TorusKnotGeometry(0.62, 0.08, 64, 12, 2, 3)
+      : isMinimal
+        ? new THREE.TorusGeometry(0.95, 0.035, 12, 48)
+        : new THREE.TorusGeometry(0.85, 0.07, 16, 48);
+
     const ring1 = new THREE.Mesh(ringGeo, metalMat);
     ring1.position.set(variant === 'cover' ? -2.2 : -2.6, 1.1, -0.5);
     scene.add(ring1);
 
     const ring2 = new THREE.Mesh(ringGeo, metalMat);
     ring2.position.set(variant === 'cover' ? 2.2 : 2.6, -0.9, -0.8);
-    ring2.scale.setScalar(0.8);
+    ring2.scale.setScalar(0.75);
     scene.add(ring2);
 
-    // 2. Extruded 3D Floating Heart
-    const heartShape = new THREE.Shape();
-    heartShape.moveTo(0, 0.5);
-    heartShape.bezierCurveTo(0, 0.5, -0.25, 0, -0.5, 0);
-    heartShape.bezierCurveTo(-1, 0, -1, 0.7, -1, 0.7);
-    heartShape.bezierCurveTo(-1, 1.1, -0.6, 1.54, 0, 1.9);
-    heartShape.bezierCurveTo(0.6, 1.54, 1, 1.1, 1, 0.7);
-    heartShape.bezierCurveTo(1, 0.7, 1, 0, 0.5, 0);
-    heartShape.bezierCurveTo(0.25, 0, 0, 0.5, 0, 0.5);
-
-    const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
-      depth: 0.25,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      bevelSize: 0.05,
-      bevelThickness: 0.05,
-    });
-    const heartMesh = new THREE.Mesh(heartGeo, metalMat);
-    heartMesh.rotation.z = Math.PI;
-    heartMesh.scale.setScalar(0.32);
-    heartMesh.position.set(variant === 'cover' ? 1.8 : -1.8, -1.6, 0.2);
-    scene.add(heartMesh);
+    // 2. Secondary 3D Accent Mesh (Crystal / Diamond / Wireframe / Extruded Heart)
+    let secondaryGeo: THREE.BufferGeometry;
+    if (isStarOrAurora || isGold) {
+      secondaryGeo = new THREE.OctahedronGeometry(0.45, 0);
+    } else if (isMinimal) {
+      secondaryGeo = new THREE.IcosahedronGeometry(0.48, 0);
+    } else {
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, 0.5);
+      heartShape.bezierCurveTo(0, 0.5, -0.25, 0, -0.5, 0);
+      heartShape.bezierCurveTo(-1, 0, -1, 0.7, -1, 0.7);
+      heartShape.bezierCurveTo(-1, 1.1, -0.6, 1.54, 0, 1.9);
+      heartShape.bezierCurveTo(0.6, 1.54, 1, 1.1, 1, 0.7);
+      heartShape.bezierCurveTo(1, 0.7, 1, 0, 0.5, 0);
+      heartShape.bezierCurveTo(0.25, 0, 0, 0.5, 0, 0.5);
+      secondaryGeo = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.25,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: 0.05,
+        bevelThickness: 0.05,
+      });
+    }
+    const secondaryMat = isMinimal
+      ? new THREE.MeshStandardMaterial({ color: accentColor, wireframe: true, metalness: 0.6, roughness: 0.2 })
+      : metalMat;
+    const secondaryMesh = new THREE.Mesh(secondaryGeo, secondaryMat);
+    if (!isStarOrAurora && !isGold && !isMinimal) {
+      secondaryMesh.rotation.z = Math.PI;
+      secondaryMesh.scale.setScalar(0.32);
+    }
+    secondaryMesh.position.set(variant === 'cover' ? 1.8 : -1.8, -1.5, 0.2);
+    scene.add(secondaryMesh);
 
     // 3. 3D Floating Particles
     const count = 90;
@@ -114,8 +136,8 @@ export default function VoweScene3D({ accentColor, variant = 'hero' }: VoweScene
       ring2.rotation.y = -t * 0.45;
       ring2.position.y = -0.9 + Math.cos(t * 0.7) * 0.25;
 
-      heartMesh.rotation.y = t * 0.7;
-      heartMesh.position.y = -1.5 + Math.sin(t * 0.9) * 0.22;
+      secondaryMesh.rotation.y = t * 0.7;
+      secondaryMesh.position.y = -1.5 + Math.sin(t * 0.9) * 0.22;
 
       particles.rotation.y = t * 0.04;
       renderer.render(scene, camera);
@@ -137,7 +159,8 @@ export default function VoweScene3D({ accentColor, variant = 'hero' }: VoweScene
       cancelAnimationFrame(frameId);
       window.removeEventListener('resize', onResize);
       ringGeo.dispose();
-      heartGeo.dispose();
+      secondaryGeo.dispose();
+      if (secondaryMat !== metalMat) secondaryMat.dispose();
       ptsGeo.dispose();
       metalMat.dispose();
       ptsMat.dispose();
@@ -146,7 +169,7 @@ export default function VoweScene3D({ accentColor, variant = 'hero' }: VoweScene
         el.removeChild(renderer.domElement);
       }
     };
-  }, [accentColor, variant]);
+  }, [accentColor, variant, animStyle]);
 
   return (
     <div
