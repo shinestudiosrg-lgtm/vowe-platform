@@ -85,6 +85,7 @@ export default function VoweInvitationView({
   const culture = getThemeCulturePack(invitation.theme_id);
   const [opened, setOpened] = useState(isPreview);
   const [opening3D, setOpening3D] = useState(false);
+  const [storyRevealed, setStoryRevealed] = useState(isPreview);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const [showGiftCard, setShowGiftCard] = useState(false);
@@ -206,8 +207,62 @@ export default function VoweInvitationView({
     return () => clearInterval(timer);
   }, [invitation.event_date]);
 
+  const launchConfettiBurst = () => {
+    if (typeof window === 'undefined') return;
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      canvas.remove();
+      return;
+    }
+    const colors = [pal.accent, '#ff6b8b', '#ffd166', '#ffffff'];
+    const parts = Array.from({ length: 55 }, () => ({
+      x: canvas.width * (0.2 + Math.random() * 0.6),
+      y: canvas.height * 0.55,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -Math.random() * 11 - 4,
+      size: 6 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      alpha: 1,
+    }));
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (const p of parts) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rot += p.vrot;
+        p.alpha -= 0.014;
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      }
+      if (alive) {
+        requestAnimationFrame(tick);
+      } else {
+        canvas.remove();
+      }
+    };
+    requestAnimationFrame(tick);
+  };
+
   const handleOpen = () => {
     setOpening3D(true);
+    launchConfettiBurst();
     if (invitation.music_url && audioRef.current) {
       audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
     }
@@ -655,9 +710,10 @@ export default function VoweInvitationView({
                 fontWeight: 700,
                 cursor: 'pointer',
                 boxShadow: '0 8px 20px rgba(0,0,0,0.22)',
+                animation: musicPlaying ? 'vowe-spin 5s linear infinite' : 'none',
               }}
             >
-              {musicPlaying ? '❚❚' : '▶'}
+              {musicPlaying ? '♫' : '▶'}
             </button>
           )}
         </div>
@@ -744,6 +800,34 @@ export default function VoweInvitationView({
             <div style={{ fontSize: 12, opacity: 0.82 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
             <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
           </div>
+
+          <div style={{ marginTop: 18 }}>
+            <a
+              href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Pernikahan ${invitation.groom_name} & ${invitation.bride_name}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block',
+                padding: '7px 16px',
+                borderRadius: 999,
+                border: `1px solid ${pal.accent}`,
+                color: pal.accent,
+                fontSize: 11.5,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              📅 Simpan ke Google Calendar
+            </a>
+          </div>
+
+          {/* Mouse Scroll Indicator (Inspired by undangan-4.x) */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 22, gap: 6 }}>
+            <div style={{ width: 22, height: 36, borderRadius: 999, border: `2px solid ${pal.accent}`, display: 'flex', justifyContent: 'center', paddingTop: 6, opacity: 0.75 }}>
+              <div className="vowe-scroll-dot" style={{ width: 4, height: 8, borderRadius: 999, background: pal.accent }} />
+            </div>
+            <span style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', opacity: 0.65 }}>Scroll Down</span>
+          </div>
         </div>
 
         {/* LAYERED WAVY PAPER DIVIDER (Matches @safsa.invite video) */}
@@ -813,6 +897,7 @@ export default function VoweInvitationView({
                 key={person.label}
                 className={idx === 0 ? 'vowe-reveal-left' : 'vowe-reveal-right'}
                 style={{
+                  position: 'relative',
                   background: pal.card,
                   border: `1px solid ${pal.border}`,
                   borderTop: `3px solid ${pal.accent}`,
@@ -822,6 +907,9 @@ export default function VoweInvitationView({
                   ...glassStyle,
                 }}
               >
+                <span className="vowe-love-bob" style={{ position: 'absolute', top: 14, right: 16, color: pal.accent, opacity: 0.45, fontSize: 18 }}>
+                  ♥
+                </span>
                 <div style={{ position: 'relative', width: 140, height: 140, margin: '0 auto 18px', display: 'grid', placeItems: 'center' }}>
                   <div style={{ position: 'absolute', inset: 0, borderRadius: portraitRadius, border: `2px solid ${pal.accent}`, opacity: 0.65 }} />
                   <div style={{ width: 122, height: 122, borderRadius: portraitRadius, overflow: 'hidden', background: pal.alt, display: 'grid', placeItems: 'center' }}>
@@ -874,31 +962,66 @@ export default function VoweInvitationView({
           </div>
         </section>
 
-        {/* 4. OUR STORY — VERTICAL HEART TIMELINE */}
+        {/* 4. OUR STORY — VERTICAL HEART TIMELINE + INTERACTIVE REVEAL */}
         {storyParagraphs.length > 0 && (
           <section className="vowe-reveal" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
             <div style={{ textAlign: 'center', marginBottom: 30 }}>
               <div style={{ fontSize: 16, color: pal.accent }}>Our Story</div>
               <h3 className="serif" style={{ fontSize: 34, fontWeight: 700, margin: '4px 0' }}>Love Story</h3>
             </div>
-            <div style={{ position: 'relative', paddingLeft: 44, display: 'grid', gap: 16 }}>
-              <div style={{ position: 'absolute', left: 17, top: 8, bottom: 8, width: 2, background: pal.accent, opacity: 0.45 }} />
-              {storyParagraphs.map((para, idx) => {
-                const lines = para.split('\n');
-                const heading = lines[0] || `Tahap ${idx + 1}`;
-                const body = lines.slice(1).join(' ');
-                return (
-                  <div key={idx} style={{ position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: -44, top: 14, width: 36, height: 36, borderRadius: '50%', background: pal.accent, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 13 }}>
-                      ♥
+            <div style={{ position: 'relative' }}>
+              {!storyRevealed && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: -8,
+                    zIndex: 4,
+                    borderRadius: cardRadius,
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)',
+                    background: pal.isDark ? 'rgba(15,12,18,0.62)' : 'rgba(255,255,255,0.65)',
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setStoryRevealed(true)}
+                    style={{
+                      padding: '12px 24px',
+                      borderRadius: 999,
+                      border: `1.5px solid ${pal.accent}`,
+                      background: pal.card,
+                      color: pal.accent,
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: '0 10px 28px rgba(0,0,0,0.16)',
+                    }}
+                  >
+                    ♥ Lihat Kisah Cinta
+                  </button>
+                </div>
+              )}
+              <div style={{ position: 'relative', paddingLeft: 44, display: 'grid', gap: 16 }}>
+                <div style={{ position: 'absolute', left: 17, top: 8, bottom: 8, width: 2, background: pal.accent, opacity: 0.45 }} />
+                {storyParagraphs.map((para, idx) => {
+                  const lines = para.split('\n');
+                  const heading = lines[0] || `Tahap ${idx + 1}`;
+                  const body = lines.slice(1).join(' ');
+                  return (
+                    <div key={idx} style={{ position: 'relative' }}>
+                      <div style={{ position: 'absolute', left: -44, top: 14, width: 36, height: 36, borderRadius: '50%', background: pal.accent, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 13 }}>
+                        ♥
+                      </div>
+                      <div style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: cardRadius, padding: '18px 20px', ...glassStyle }}>
+                        <div className="serif" style={{ fontSize: 18, fontWeight: 600, color: pal.accent, marginBottom: 6 }}>{heading}</div>
+                        {body && <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.75, margin: 0 }}>{body}</p>}
+                      </div>
                     </div>
-                    <div style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: cardRadius, padding: '18px 20px', ...glassStyle }}>
-                      <div className="serif" style={{ fontSize: 18, fontWeight: 600, color: pal.accent, marginBottom: 6 }}>{heading}</div>
-                      {body && <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.75, margin: 0 }}>{body}</p>}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}
@@ -1164,7 +1287,7 @@ export default function VoweInvitationView({
           </a>
         </nav>
       )}
-      <style>{`@media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}`}</style>
+      <style>{`@media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}@keyframes vowe-mouse-scroll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}.vowe-scroll-dot{animation:vowe-mouse-scroll 1.6s ease-in-out infinite}@keyframes vowe-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes vowe-love-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}.vowe-love-bob{animation:vowe-love-bob 3.5s ease-in-out infinite}`}</style>
     </div>
   );
 }
