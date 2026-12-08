@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { callVoweApi, VoweEvent, VoweInvitation, VoweWish } from '@/lib/vowe-api';
 import { getVoweThemePreset, getThemeCulturePack, VoweBgPattern, VoweFrameShape } from '@/lib/vowe-themes';
 import { CulturalOrnament } from '@/components/CulturalHeroOrnament';
+
+const VoweScene3D = dynamic(() => import('@/components/VoweScene3D'), { ssr: false });
 
 interface GalleryItem {
   id: string;
@@ -81,6 +84,7 @@ export default function VoweInvitationView({
   const pal = getVoweThemePreset(invitation.theme_id);
   const culture = getThemeCulturePack(invitation.theme_id);
   const [opened, setOpened] = useState(isPreview);
+  const [opening3D, setOpening3D] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const [showGiftCard, setShowGiftCard] = useState(false);
@@ -203,10 +207,13 @@ export default function VoweInvitationView({
   }, [invitation.event_date]);
 
   const handleOpen = () => {
-    setOpened(true);
+    setOpening3D(true);
     if (invitation.music_url && audioRef.current) {
       audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
     }
+    setTimeout(() => {
+      setOpened(true);
+    }, 650);
   };
 
   const toggleMusic = () => {
@@ -423,7 +430,7 @@ export default function VoweInvitationView({
         </svg>
       </div>
 
-      {/* COVER PEMBUKA */}
+      {/* COVER PEMBUKA DENGAN REAL 3D WEBGL (Three.js) + 3D GATE OPENING */}
       {!opened && (
         <div
           style={{
@@ -440,8 +447,12 @@ export default function VoweInvitationView({
             placeItems: 'center',
             padding: 28,
             textAlign: pal.hasStars ? 'left' : 'center',
+            transition: 'transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.65s ease',
+            transform: opening3D ? 'perspective(1400px) rotateX(18deg) scale(1.12)' : 'perspective(1400px) rotateX(0deg) scale(1)',
+            opacity: opening3D ? 0 : 1,
           }}
         >
+          <VoweScene3D accentColor={pal.accent} variant="cover" />
           {pal.hasStars && (
             <div style={{ position: 'absolute', top: -18, left: '44%', width: 92, height: 92, borderRadius: '50%', boxShadow: '18px 14px 0 0 #6dd5fa', opacity: 0.65, transform: 'rotate(20deg)' }} />
           )}
@@ -582,6 +593,7 @@ export default function VoweInvitationView({
           overflow: 'hidden',
         }}
       >
+        <VoweScene3D accentColor={pal.accent} variant="hero" />
         <div style={{ maxWidth: 640, width: '100%', position: 'relative', zIndex: 2 }}>
           <CulturalOrnament culture={culture.culture} color={pal.accent} />
           <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 10, color: pal.accent }}>
