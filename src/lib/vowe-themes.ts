@@ -737,7 +737,7 @@ const CULTURE_PACKS: Record<VoweCulture, VoweCulturePack> = {
 };
 
 const THEME_TO_CULTURE: Record<string, VoweCulture> = {
-  'indonesian-01': 'sunda',
+  'indonesian-01': 'jawa',
   'indonesian-02': 'bali',
   'indonesian-03': 'jawa',
   'indonesian-04': 'sunda',

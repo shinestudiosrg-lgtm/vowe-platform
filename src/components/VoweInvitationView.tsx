@@ -83,6 +83,8 @@ export default function VoweInvitationView({
 }: Props) {
   const pal = getVoweThemePreset(invitation.theme_id);
   const culture = getThemeCulturePack(invitation.theme_id);
+  const isJawa = culture.culture === 'jawa';
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [opened, setOpened] = useState(isPreview);
   const [opening3D, setOpening3D] = useState(false);
   const [storyRevealed, setStoryRevealed] = useState(isPreview);
@@ -491,12 +493,17 @@ export default function VoweInvitationView({
       {/* WELCOME PAGE — MATCHING UNDANGAN-4.X + 3D GATE OPENING */}
       {!opened && (
         <div
+          onMouseMove={(e) => {
+            const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+            const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+            setTilt({ x: nx, y: ny });
+          }}
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            background: pal.coverGradient,
-            color: pal.isDark || pal.hasStars ? '#ffffff' : pal.ink,
+            background: isJawa ? '#efe4d4' : pal.coverGradient,
+            color: isJawa ? '#3d2817' : pal.isDark || pal.hasStars ? '#ffffff' : pal.ink,
             display: 'grid',
             placeItems: 'center',
             padding: 24,
@@ -507,12 +514,27 @@ export default function VoweInvitationView({
             overflow: 'hidden',
           }}
         >
+          {isJawa && (
+            <div
+              className="vowe-3d-jawa-bg"
+              style={{
+                position: 'absolute',
+                inset: '-6%',
+                backgroundImage: 'url(/images/themes/jawa-wayang-bg.jpg)',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center bottom',
+                transform: `perspective(1200px) translate3d(${tilt.x * -14}px, ${tilt.y * -14}px, 0) rotateY(${tilt.x * 3.5}deg) rotateX(${-tilt.y * 3.5}deg) scale(1.08)`,
+                transition: 'transform 0.18s ease-out',
+                pointerEvents: 'none',
+              }}
+            />
+          )}
           <div
             style={{
               position: 'absolute',
               inset: 0,
               pointerEvents: 'none',
-              opacity: 0.45,
+              opacity: isJawa ? 0.18 : 0.45,
               ...getPatternStyle(pal.bgPattern, pal.accent),
             }}
           />
@@ -527,6 +549,12 @@ export default function VoweInvitationView({
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
+              padding: isJawa ? '24px 20px' : 0,
+              borderRadius: isJawa ? 28 : 0,
+              background: isJawa ? 'rgba(253, 248, 240, 0.72)' : 'transparent',
+              backdropFilter: isJawa ? 'blur(8px)' : 'none',
+              border: isJawa ? `1.5px solid ${pal.accent}66` : 'none',
+              boxShadow: isJawa ? '0 18px 42px rgba(61,40,23,0.16)' : 'none',
             }}
           >
             <h2 className="serif" style={{ fontSize: 32, fontWeight: 600, margin: '0 0 22px', color: pal.accent }}>
@@ -652,14 +680,38 @@ export default function VoweInvitationView({
       <div className="vowe-split-shell">
         {/* LEFT STICKY DESKTOP SHOWCASE (Hidden on mobile < 900px) */}
         {!isPreview && (
-          <aside className="vowe-desktop-left" style={{ background: pal.coverGradient, color: '#ffffff' }}>
-            {!pal.isFaceless && invitation.cover_image && (
-              <img
-                src={invitation.cover_image}
-                alt={`${invitation.groom_name} & ${invitation.bride_name}`}
-                className="vowe-kenburns"
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.34 }}
+          <aside
+            className="vowe-desktop-left"
+            onMouseMove={(e) => {
+              const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+              const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+              setTilt({ x: nx, y: ny });
+            }}
+            style={{ background: isJawa ? '#efe4d4' : pal.coverGradient, color: isJawa ? '#3d2817' : '#ffffff' }}
+          >
+            {isJawa ? (
+              <div
+                className="vowe-3d-jawa-bg"
+                style={{
+                  position: 'absolute',
+                  inset: '-6%',
+                  backgroundImage: 'url(/images/themes/jawa-wayang-bg.jpg)',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center bottom',
+                  transform: `perspective(1200px) translate3d(${tilt.x * -14}px, ${tilt.y * -14}px, 0) rotateY(${tilt.x * 3.5}deg) rotateX(${-tilt.y * 3.5}deg) scale(1.08)`,
+                  transition: 'transform 0.18s ease-out',
+                  pointerEvents: 'none',
+                }}
               />
+            ) : (
+              !pal.isFaceless && invitation.cover_image && (
+                <img
+                  src={invitation.cover_image}
+                  alt={`${invitation.groom_name} & ${invitation.bride_name}`}
+                  className="vowe-kenburns"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.34 }}
+                />
+              )
             )}
             <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
             <div
@@ -668,13 +720,14 @@ export default function VoweInvitationView({
                 zIndex: 2,
                 padding: '28px 36px',
                 borderRadius: 28,
-                background: 'rgba(15,12,18,0.52)',
+                background: isJawa ? 'rgba(253, 248, 240, 0.8)' : 'rgba(15,12,18,0.52)',
                 backdropFilter: 'blur(12px)',
-                border: `1px solid ${pal.accent}66`,
+                border: `1.5px solid ${pal.accent}77`,
                 textAlign: 'center',
+                boxShadow: isJawa ? '0 18px 40px rgba(61,40,23,0.16)' : 'none',
               }}
             >
-              <div style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: pal.accent, marginBottom: 8 }}>
+              <div style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: pal.accent, marginBottom: 8, fontWeight: 700 }}>
                 {culture.label}
               </div>
               <h2 className="serif" style={{ fontSize: 38, margin: '0 0 8px', fontWeight: 700 }}>
@@ -691,29 +744,53 @@ export default function VoweInvitationView({
           <section
             id="sec-cover"
             style={{
-              background: pal.alt,
-              color: pal.ink,
+              background: isJawa ? '#efe4d4' : pal.alt,
+              color: isJawa ? '#3d2817' : pal.ink,
               textAlign: 'center',
               padding: '44px 20px 24px',
               position: 'relative',
               overflow: 'hidden',
             }}
           >
-            {!pal.isFaceless && invitation.cover_image && (
+            {isJawa ? (
               <div
+                className="vowe-3d-jawa-bg"
                 style={{
                   position: 'absolute',
-                  inset: 0,
-                  backgroundImage: `url(${invitation.cover_image})`,
+                  inset: '-6%',
+                  backgroundImage: 'url(/images/themes/jawa-wayang-bg.jpg)',
                   backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  opacity: 0.14,
+                  backgroundPosition: 'center bottom',
+                  opacity: 0.92,
                   pointerEvents: 'none',
                 }}
               />
+            ) : (
+              !pal.isFaceless && invitation.cover_image && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundImage: `url(${invitation.cover_image})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    opacity: 0.14,
+                    pointerEvents: 'none',
+                  }}
+                />
+              )
             )}
             <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
-            <div style={{ position: 'relative', zIndex: 2 }}>
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 2,
+                padding: isJawa ? '22px 16px' : 0,
+                borderRadius: isJawa ? 24 : 0,
+                background: isJawa ? 'rgba(253, 248, 240, 0.72)' : 'transparent',
+                backdropFilter: isJawa ? 'blur(6px)' : 'none',
+              }}
+            >
               <h1 className="serif" style={{ fontSize: 34, fontWeight: 600, margin: '0 0 22px', color: pal.accent }}>
                 Undangan Pernikahan
               </h1>
@@ -1349,6 +1426,12 @@ export default function VoweInvitationView({
         }
         @keyframes vowe-kenburns{0%{transform:scale(1)}100%{transform:scale(1.12)}}
         .vowe-kenburns{animation:vowe-kenburns 14s ease-in-out infinite alternate}
+        @keyframes vowe-3d-jawa-float{
+          0%{transform:perspective(1200px) scale(1.06) rotateX(1.5deg) rotateY(-2deg) translate3d(-1%,0,0)}
+          50%{transform:perspective(1200px) scale(1.12) rotateX(-1.5deg) rotateY(2.2deg) translate3d(1%,-1.2%,18px)}
+          100%{transform:perspective(1200px) scale(1.06) rotateX(1.5deg) rotateY(-2deg) translate3d(-1%,0,0)}
+        }
+        .vowe-3d-jawa-bg{animation:vowe-3d-jawa-float 11s ease-in-out infinite;will-change:transform}
         @media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}
         @keyframes vowe-mouse-scroll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
         .vowe-scroll-dot{animation:vowe-mouse-scroll 1.6s ease-in-out infinite}
