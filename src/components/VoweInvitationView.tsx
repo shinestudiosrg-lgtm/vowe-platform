@@ -86,6 +86,9 @@ export default function VoweInvitationView({
   const [opened, setOpened] = useState(isPreview);
   const [opening3D, setOpening3D] = useState(false);
   const [storyRevealed, setStoryRevealed] = useState(isPreview);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [modalImage, setModalImage] = useState<string | null>(null);
+  const [expandedGift, setExpandedGift] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const [showGiftCard, setShowGiftCard] = useState(false);
@@ -485,106 +488,61 @@ export default function VoweInvitationView({
         </svg>
       </div>
 
-      {/* COVER PEMBUKA DENGAN REAL 3D WEBGL (Three.js) + 3D GATE OPENING */}
+      {/* WELCOME PAGE — MATCHING UNDANGAN-4.X + 3D GATE OPENING */}
       {!opened && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 50,
-            background: pal.hasStars
-              ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 48%, #0d0c3a 100%)'
-              : pal.coverGradient,
-            color: pal.hasStars || pal.isDark ? '#ffffff' : pal.ink,
+            background: pal.coverGradient,
+            color: pal.isDark || pal.hasStars ? '#ffffff' : pal.ink,
             display: 'grid',
             placeItems: 'center',
             padding: 24,
-            textAlign: pal.hasStars ? 'left' : 'center',
+            textAlign: 'center',
             transition: 'transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.65s ease',
             transform: opening3D ? 'perspective(1400px) rotateX(18deg) scale(1.12)' : 'perspective(1400px) rotateX(0deg) scale(1)',
             opacity: opening3D ? 0 : 1,
             overflow: 'hidden',
           }}
         >
-          {/* Subtle photo texture blended with theme coverGradient so every theme keeps its own color identity */}
-          {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage: `url(${invitation.cover_image})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                opacity: pal.isDark ? 0.24 : 0.2,
-                mixBlendMode: 'luminosity',
-                pointerEvents: 'none',
-              }}
-            />
-          )}
-          {/* Theme-specific cultural / geometric pattern overlay on cover */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
               pointerEvents: 'none',
-              opacity: 0.55,
+              opacity: 0.45,
               ...getPatternStyle(pal.bgPattern, pal.accent),
             }}
           />
-
           <VoweScene3D accentColor={pal.accent} variant="cover" animStyle={pal.animStyle} />
-          {pal.hasStars && (
-            <div style={{ position: 'absolute', top: -18, left: '44%', width: 92, height: 92, borderRadius: '50%', boxShadow: '18px 14px 0 0 #6dd5fa', opacity: 0.65, transform: 'rotate(20deg)' }} />
-          )}
 
           <div
             style={{
-              maxWidth: pal.frameShape === 'sharp' ? 430 : 450,
+              maxWidth: 400,
               width: '100%',
               position: 'relative',
               zIndex: 2,
-              padding: pal.hasStars ? 0 : pal.frameShape === 'arch' ? '40px 26px 32px' : '34px 26px',
-              borderRadius: pal.hasArch || pal.frameShape === 'arch'
-                ? '220px 220px 18px 18px'
-                : pal.frameShape === 'pill'
-                  ? 36
-                  : pal.frameShape === 'sharp'
-                    ? 0
-                    : 18,
-              border: pal.hasStars
-                ? 'none'
-                : pal.frameShape === 'arch'
-                  ? `2px solid ${pal.accent}`
-                  : `1.5px solid ${pal.accent}99`,
-              boxShadow: pal.hasStars
-                ? 'none'
-                : pal.frameShape === 'sharp'
-                  ? `10px 10px 0 ${pal.accent}, 0 24px 50px rgba(0,0,0,0.3)`
-                  : pal.frameShape === 'glass'
-                    ? `0 0 40px ${pal.accent}33, 0 24px 60px rgba(0,0,0,0.45)`
-                    : '0 24px 60px rgba(0,0,0,0.28)',
-              background: pal.hasStars
-                ? 'transparent'
-                : pal.isDark || pal.frameShape === 'glass'
-                  ? 'rgba(14,12,18,0.68)'
-                  : `${pal.card}eb`,
-              color: pal.hasStars || pal.isDark || pal.frameShape === 'glass' ? '#ffffff' : pal.ink,
-              backdropFilter: pal.hasStars ? 'none' : 'blur(12px)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
             }}
           >
-            <CulturalOrnament culture={culture.culture} color={pal.accent} />
+            <h2 className="serif" style={{ fontSize: 32, fontWeight: 600, margin: '0 0 22px', color: pal.accent }}>
+              The Wedding Of
+            </h2>
 
-            {/* Optional circular/arch portrait medallion for photo themes (not faceless, not stars) */}
-            {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
+            {!pal.isFaceless && invitation.cover_image ? (
               <div
                 style={{
-                  width: pal.frameShape === 'sharp' ? 88 : 96,
-                  height: pal.frameShape === 'sharp' ? 88 : 96,
-                  margin: '4px auto 14px',
-                  borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'arch' ? '999px 999px 14px 14px' : '50%',
+                  width: 196,
+                  height: 196,
+                  borderRadius: '50%',
                   overflow: 'hidden',
-                  border: `2.5px solid ${pal.accent}`,
-                  boxShadow: `0 8px 22px ${pal.accent}44`,
+                  border: `3px solid ${pal.isDark || pal.hasStars ? '#ffffff' : pal.accent}`,
+                  boxShadow: '0 16px 36px rgba(0,0,0,0.28)',
+                  marginBottom: 22,
                 }}
               >
                 <img
@@ -593,87 +551,58 @@ export default function VoweInvitationView({
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
+            ) : (
+              <div
+                className="serif"
+                style={{
+                  width: 150,
+                  height: 150,
+                  borderRadius: '50%',
+                  border: `2.5px solid ${pal.accent}`,
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: 40,
+                  fontWeight: 700,
+                  color: pal.accent,
+                  marginBottom: 22,
+                  background: pal.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.75)',
+                }}
+              >
+                {invitation.groom_name.charAt(0)}&amp;{invitation.bride_name.charAt(0)}
+              </div>
             )}
 
-            {pal.hasStars ? (
-              <>
-                <p className="serif" style={{ fontStyle: 'italic', fontSize: 18, margin: '0 0 8px', opacity: 0.95 }}>
-                  Wedding Invitation Of
-                </p>
-                <h1 className="serif" style={{ fontSize: 'clamp(50px, 11vw, 74px)', fontWeight: 700, lineHeight: 0.98, margin: 0 }}>
-                  {invitation.groom_name}
-                  <span style={{ display: 'block', fontSize: 28, fontStyle: 'italic', color: pal.accent, margin: '8px 0' }}>And</span>
-                  {invitation.bride_name}
-                </h1>
-                <div style={{ width: 90, height: 1, background: pal.accent, margin: '26px 0 14px' }} />
-                <p style={{ fontSize: 13, margin: '0 0 4px', opacity: 0.9 }}>Yth Bapak/Ibu/Saudara/i</p>
-                <div className="serif" style={{ fontSize: 24, fontStyle: 'italic', color: pal.accent, marginBottom: 8 }}>
-                  {guestName || 'Tamu Undangan'}
-                </div>
-                <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 20px', opacity: 0.9 }}>
-                  Kami akan menikah, dan kami ingin Anda menjadi bagian dari hari istimewa kami!
-                </p>
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', marginBottom: 6, color: pal.accent, fontWeight: 700 }}>
-                  {culture.label}
-                </div>
-                <div style={{ fontSize: 12.5, fontStyle: 'italic', opacity: 0.85, marginBottom: 10 }}>
-                  {culture.greeting}
-                </div>
-                <h1
-                  className="serif"
-                  style={{
-                    fontSize: pal.frameShape === 'sharp' ? 'clamp(32px, 7vw, 48px)' : 'clamp(36px, 8vw, 54px)',
-                    fontWeight: 700,
-                    lineHeight: 1.06,
-                    margin: '0 0 10px',
-                    textTransform: pal.frameShape === 'pill' ? 'none' : 'uppercase',
-                  }}
-                >
-                  {invitation.groom_name} &amp; {invitation.bride_name}
-                </h1>
-                <p style={{ fontSize: 13, margin: '0 0 18px', opacity: 0.85 }}>{formatDate(invitation.event_date)}</p>
-                <div
-                  style={{
-                    background: pal.isDark || pal.frameShape === 'glass' ? 'rgba(255,255,255,0.08)' : pal.alt,
-                    border: `1px solid ${pal.accent}44`,
-                    borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'pill' ? 999 : 10,
-                    padding: '12px 18px',
-                    marginBottom: 20,
-                  }}
-                >
-                  <div style={{ fontSize: 11, opacity: 0.78 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
-                  <div className="serif" style={{ fontSize: 19, fontWeight: 700, margin: '3px 0' }}>{guestName || 'Tamu Undangan'}</div>
-                </div>
-              </>
-            )}
+            <h1 className="serif" style={{ fontSize: 34, fontWeight: 700, margin: '0 0 12px', lineHeight: 1.15 }}>
+              {invitation.groom_name} &amp; {invitation.bride_name}
+            </h1>
+
+            <div style={{ fontSize: 13, opacity: 0.85, marginBottom: 4 }}>Kepada Yth Bapak/Ibu/Saudara/i</div>
+            <div className="serif" style={{ fontSize: 21, fontWeight: 700, color: pal.accent, marginBottom: 20 }}>
+              {guestName || 'Tamu Undangan'}
+            </div>
 
             <button
               type="button"
               onClick={handleOpen}
               style={{
-                padding: '13px 30px',
-                background: pal.accent,
-                color: pal.hasStars || pal.isDark ? '#1c1814' : '#ffffff',
-                border: 0,
-                borderRadius: pal.frameShape === 'sharp' ? 0 : pal.frameShape === 'pill' ? 999 : 10,
-                fontSize: 13,
+                padding: '12px 26px',
+                background: '#ffffff',
+                color: '#1f1a17',
+                border: `1.5px solid ${pal.accent}`,
+                borderRadius: 16,
+                fontSize: 14,
                 fontWeight: 700,
-                letterSpacing: pal.frameShape === 'sharp' ? '.14em' : '.04em',
-                textTransform: pal.frameShape === 'sharp' ? 'uppercase' : 'none',
                 cursor: 'pointer',
-                boxShadow: '0 10px 26px rgba(0,0,0,0.28)',
+                boxShadow: '0 10px 26px rgba(0,0,0,0.24)',
               }}
             >
-              ✉ Buka Undangan
+              ✉ Open Invitation
             </button>
           </div>
         </div>
       )}
 
-      {/* TOMBOL SCROLL TO TOP + MUSIK MENGAMBANG (Matches video bottom-right) */}
+      {/* TOMBOL SCROLL TO TOP + MUSIK MENGAMBANG */}
       {opened && !isPreview && (
         <div style={{ position: 'fixed', bottom: 84, right: 18, zIndex: 40, display: 'grid', gap: 8 }}>
           <button
@@ -719,135 +648,147 @@ export default function VoweInvitationView({
         </div>
       )}
 
-      {/* 1. HERO SECTION */}
-      <section
-        id="sec-cover"
-        style={{
-          minHeight: '84vh',
-          background: pal.hasStars
-            ? 'linear-gradient(180deg, #1a6fb5 0%, #113a82 55%, #0d0c3a 100%)'
-            : pal.coverGradient,
-          color: pal.hasStars || pal.isDark ? '#ffffff' : pal.ink,
-          display: 'grid',
-          placeItems: 'center',
-          textAlign: 'center',
-          padding: '64px 20px',
-          position: 'relative',
-          zIndex: 2,
-          overflow: 'hidden',
-        }}
-      >
-        {!pal.hasStars && !pal.isFaceless && invitation.cover_image && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage: `url(${invitation.cover_image})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              opacity: pal.isDark ? 0.24 : 0.18,
-              mixBlendMode: 'luminosity',
-              pointerEvents: 'none',
-            }}
-          />
-        )}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            pointerEvents: 'none',
-            opacity: 0.55,
-            ...getPatternStyle(pal.bgPattern, pal.accent),
-          }}
-        />
-        <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
-        <div
-          style={{
-            maxWidth: 620,
-            width: '100%',
-            position: 'relative',
-            zIndex: 2,
-            padding: pal.hasStars ? 0 : '36px 26px',
-            borderRadius: pal.hasArch || pal.frameShape === 'arch' ? '220px 220px 18px 18px' : cardRadius,
-            border: pal.hasStars ? 'none' : `1.5px solid ${pal.accent}88`,
-            background: pal.hasStars ? 'transparent' : pal.isDark || pal.frameShape === 'glass' ? 'rgba(14,12,18,0.62)' : `${pal.card}e0`,
-            backdropFilter: pal.hasStars ? 'none' : 'blur(10px)',
-          }}
-        >
-          <CulturalOrnament culture={culture.culture} color={pal.accent} />
-          <div style={{ fontSize: 12, letterSpacing: '.26em', textTransform: 'uppercase', marginBottom: 6, color: pal.accent, fontWeight: 700 }}>
-            {culture.label}
-          </div>
-          <div style={{ fontSize: 13, fontStyle: 'italic', opacity: 0.85, marginBottom: 10 }}>
-            {culture.greeting}
-          </div>
-          <h2 className="serif" style={{ fontSize: 'clamp(40px, 8vw, 64px)', fontWeight: 700, margin: '0 0 10px', textTransform: pal.frameShape === 'pill' ? 'none' : 'uppercase' }}>
-            {invitation.groom_name} &amp; {invitation.bride_name}
-          </h2>
-          <p style={{ fontSize: 14, opacity: 0.9, margin: '0 0 24px' }}>{formatDate(invitation.event_date)}</p>
-
-          <div
-            style={{
-              maxWidth: 420,
-              margin: '0 auto',
-              background: pal.isDark || pal.hasStars || pal.frameShape === 'glass' ? 'rgba(255,255,255,0.08)' : pal.alt,
-              border: `1px solid ${pal.accent}44`,
-              borderRadius: pal.frameShape === 'pill' ? 999 : cardRadius,
-              padding: '14px 20px',
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            <div style={{ fontSize: 12, opacity: 0.82 }}>Kepada Yth: Bpk/Ibu/Saudara/i</div>
-            <div className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '4px 0' }}>{guestName || 'Tamu Undangan'}</div>
-          </div>
-
-          <div style={{ marginTop: 18 }}>
-            <a
-              href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Pernikahan ${invitation.groom_name} & ${invitation.bride_name}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
+      {/* DESKTOP SPLIT-SCREEN + MOBILE COLUMN SHELL (UNDANGAN-4.X) */}
+      <div className="vowe-split-shell">
+        {/* LEFT STICKY DESKTOP SHOWCASE (Hidden on mobile < 900px) */}
+        {!isPreview && (
+          <aside className="vowe-desktop-left" style={{ background: pal.coverGradient, color: '#ffffff' }}>
+            {!pal.isFaceless && invitation.cover_image && (
+              <img
+                src={invitation.cover_image}
+                alt={`${invitation.groom_name} & ${invitation.bride_name}`}
+                className="vowe-kenburns"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.34 }}
+              />
+            )}
+            <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
+            <div
               style={{
-                display: 'inline-block',
-                padding: '7px 16px',
-                borderRadius: 999,
-                border: `1px solid ${pal.accent}`,
-                color: pal.accent,
-                fontSize: 11.5,
-                fontWeight: 600,
-                textDecoration: 'none',
+                position: 'relative',
+                zIndex: 2,
+                padding: '28px 36px',
+                borderRadius: 28,
+                background: 'rgba(15,12,18,0.52)',
+                backdropFilter: 'blur(12px)',
+                border: `1px solid ${pal.accent}66`,
+                textAlign: 'center',
               }}
             >
-              📅 Simpan ke Google Calendar
-            </a>
-          </div>
-
-          {/* Mouse Scroll Indicator (Inspired by undangan-4.x) */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 22, gap: 6 }}>
-            <div style={{ width: 22, height: 36, borderRadius: 999, border: `2px solid ${pal.accent}`, display: 'flex', justifyContent: 'center', paddingTop: 6, opacity: 0.75 }}>
-              <div className="vowe-scroll-dot" style={{ width: 4, height: 8, borderRadius: 999, background: pal.accent }} />
+              <div style={{ fontSize: 11, letterSpacing: '.22em', textTransform: 'uppercase', color: pal.accent, marginBottom: 8 }}>
+                {culture.label}
+              </div>
+              <h2 className="serif" style={{ fontSize: 38, margin: '0 0 8px', fontWeight: 700 }}>
+                {invitation.groom_name} &amp; {invitation.bride_name}
+              </h2>
+              <p style={{ margin: 0, fontSize: 15, opacity: 0.9 }}>{formatDate(invitation.event_date)}</p>
             </div>
-            <span style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', opacity: 0.65 }}>Scroll Down</span>
-          </div>
-        </div>
+          </aside>
+        )}
 
-        {/* LAYERED WAVY PAPER DIVIDER (Matches @safsa.invite video) */}
-        <svg style={{ position: 'absolute', bottom: -1, left: 0, right: 0, width: '100%', height: 68 }} viewBox="0 0 1200 100" preserveAspectRatio="none">
-          <path d="M0,30 C280,90 620,10 1200,55 L1200,100 L0,100 Z" fill={pal.accent} fillOpacity="0.28" />
-          <path d="M0,55 C350,5 850,95 1200,35 L1200,100 L0,100 Z" fill={pal.bg} />
-        </svg>
-      </section>
+        {/* RIGHT / MOBILE INVITATION COLUMN */}
+        <div className={isPreview ? '' : 'vowe-mobile-col'} style={{ background: pal.bg, position: 'relative', zIndex: 2 }}>
+          {/* 1. HOME / HERO SECTION (UNDANGAN-4.X) */}
+          <section
+            id="sec-cover"
+            style={{
+              background: pal.alt,
+              color: pal.ink,
+              textAlign: 'center',
+              padding: '44px 20px 24px',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            {!pal.isFaceless && invitation.cover_image && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  backgroundImage: `url(${invitation.cover_image})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  opacity: 0.14,
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+            <VoweScene3D accentColor={pal.accent} variant="hero" animStyle={pal.animStyle} />
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <h1 className="serif" style={{ fontSize: 34, fontWeight: 600, margin: '0 0 22px', color: pal.accent }}>
+                Undangan Pernikahan
+              </h1>
 
-      {/* KONTEN UTAMA */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '56px 20px 115px', position: 'relative', zIndex: 2 }}>
-        {/* 2. MEMPELAI */}
-        <section id="sec-mempelai" style={{ textAlign: 'center', paddingBottom: 54, borderBottom: `1px solid ${pal.border}` }}>
-          <div className="serif" style={{ fontSize: 22, color: pal.accent, marginBottom: 10 }}>
+              {!pal.isFaceless && invitation.cover_image && (
+                <div
+                  style={{
+                    width: 196,
+                    height: 196,
+                    margin: '0 auto 22px',
+                    borderRadius: '50%',
+                    overflow: 'hidden',
+                    border: `3px solid ${pal.card}`,
+                    boxShadow: '0 12px 28px rgba(0,0,0,0.16)',
+                  }}
+                >
+                  <img
+                    src={invitation.cover_image}
+                    alt={`${invitation.groom_name} & ${invitation.bride_name}`}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                    onClick={() => setModalImage(invitation.cover_image || null)}
+                  />
+                </div>
+              )}
+
+              <h2 className="serif" style={{ fontSize: 36, fontWeight: 700, margin: '0 0 8px' }}>
+                {invitation.groom_name} &amp; {invitation.bride_name}
+              </h2>
+              <p style={{ fontSize: 17, margin: '0 0 16px', color: pal.muted }}>{formatDate(invitation.event_date)}</p>
+
+              <a
+                href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Pernikahan ${invitation.groom_name} & ${invitation.bride_name}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-block',
+                  padding: '8px 18px',
+                  borderRadius: 999,
+                  border: `1.5px solid ${pal.accent}`,
+                  color: pal.accent,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                }}
+              >
+                📅 Save Google Calendar
+              </a>
+
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 24, gap: 6 }}>
+                <div style={{ width: 22, height: 36, borderRadius: 999, border: `2px solid ${pal.muted}`, display: 'flex', justifyContent: 'center', paddingTop: 6, opacity: 0.6 }}>
+                  <div className="vowe-scroll-dot" style={{ width: 4, height: 8, borderRadius: 999, background: pal.muted }} />
+                </div>
+                <span style={{ fontSize: 12, color: pal.muted }}>Scroll Down</span>
+              </div>
+            </div>
+          </section>
+
+          {/* WAVE SEPARATOR */}
+          <svg viewBox="0 0 1440 120" style={{ display: 'block', width: '100%', height: 56, background: pal.alt }} preserveAspectRatio="none">
+            <path fill={pal.bg} d="M0,64L48,58C96,52,192,40,288,44C384,48,480,68,576,66C672,64,768,40,864,40C960,40,1056,64,1152,62C1248,60,1344,32,1392,18L1440,4L1440,120L0,120Z" />
+          </svg>
+
+      {/* KONTEN UTAMA — ALUR UNDANGAN-4.X */}
+      <div style={{ padding: '24px 20px 100px', position: 'relative', zIndex: 2 }}>
+        {/* 2. MEMPELAI (STACKED VERTICAL + HUGE &) */}
+        <section id="sec-mempelai" style={{ textAlign: 'center', paddingBottom: 40, borderBottom: `1px solid ${pal.border}` }}>
+          <div style={{ fontSize: 28, color: pal.accent, marginBottom: 6 }}>بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
+          <div className="serif" style={{ fontSize: 24, color: pal.accent, marginBottom: 10 }}>
             {culture.greeting}
           </div>
-          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.85, maxWidth: 580, margin: '0 auto 18px' }}>
+          <p style={{ fontSize: 13.5, color: pal.muted, lineHeight: 1.75, margin: '0 auto 18px' }}>
             {invitation.opening_text}
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
             {culture.rituals.map((ritual) => {
               const active = activeRitual === ritual;
               return (
@@ -857,14 +798,13 @@ export default function VoweInvitationView({
                   onClick={() => setActiveRitual(active ? null : ritual)}
                   style={{
                     fontSize: 11,
-                    padding: '6px 14px',
+                    padding: '5px 12px',
                     borderRadius: 999,
                     border: `1px solid ${pal.accent}`,
                     background: active ? pal.accent : pal.alt,
                     color: active ? (pal.isDark ? '#181410' : '#fff') : pal.accent,
                     fontWeight: 600,
                     cursor: 'pointer',
-                    transition: '0.2s',
                   }}
                 >
                   ✦ {ritual}
@@ -873,92 +813,84 @@ export default function VoweInvitationView({
             })}
           </div>
           {activeRitual && (
-            <div style={{ maxWidth: 480, margin: '0 auto 24px', padding: '12px 16px', borderRadius: 10, background: pal.card, border: `1px solid ${pal.border}`, fontSize: 12, color: pal.muted }}>
-              Prosesi sakral <strong style={{ color: pal.accent }}>{activeRitual}</strong> merupakan bagian dari rangkaian tradisi {culture.label} untuk memohon restu dan keberkahan kedua mempelai.
+            <div style={{ margin: '0 auto 20px', padding: '10px 14px', borderRadius: 12, background: pal.card, border: `1px solid ${pal.border}`, fontSize: 12, color: pal.muted }}>
+              Prosesi sakral <strong style={{ color: pal.accent }}>{activeRitual}</strong> merupakan bagian dari tradisi {culture.label}.
             </div>
           )}
 
-          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 22 }}>
-            {[
-              {
-                label: 'Mempelai Pria',
-                name: invitation.groom_full_name || invitation.groom_name,
-                parents: `Putra dari Keluarga\n${invitation.groom_father || 'Bapak'} & ${invitation.groom_mother || 'Ibu'}`,
-                photo: !pal.isFaceless ? gallery[0]?.url || invitation.cover_image : '',
-              },
-              {
-                label: 'Mempelai Wanita',
-                name: invitation.bride_full_name || invitation.bride_name,
-                parents: `Putri dari Keluarga\n${invitation.bride_father || 'Bapak'} & ${invitation.bride_mother || 'Ibu'}`,
-                photo: !pal.isFaceless ? gallery[1]?.url || invitation.cover_image : '',
-              },
-            ].map((person, idx) => (
+          {[
+            {
+              label: 'Mempelai Pria',
+              name: invitation.groom_full_name || invitation.groom_name,
+              parents: `Putra dari Keluarga\n${invitation.groom_father || 'Bapak'} & ${invitation.groom_mother || 'Ibu'}`,
+              photo: !pal.isFaceless ? gallery[0]?.url || invitation.cover_image : '',
+            },
+            {
+              label: 'Mempelai Wanita',
+              name: invitation.bride_full_name || invitation.bride_name,
+              parents: `Putri dari Keluarga\n${invitation.bride_father || 'Bapak'} & ${invitation.bride_mother || 'Ibu'}`,
+              photo: !pal.isFaceless ? gallery[1]?.url || invitation.cover_image : '',
+            },
+          ].map((person, idx) => (
+            <React.Fragment key={person.label}>
+              {idx === 1 && (
+                <div className="serif" style={{ fontSize: 56, fontWeight: 700, color: pal.accent, margin: '10px 0', lineHeight: 1 }}>
+                  &amp;
+                </div>
+              )}
               <div
-                key={person.label}
                 className={idx === 0 ? 'vowe-reveal-left' : 'vowe-reveal-right'}
-                style={{
-                  position: 'relative',
-                  background: pal.card,
-                  border: `1px solid ${pal.border}`,
-                  borderTop: `3px solid ${pal.accent}`,
-                  borderRadius: cardRadius,
-                  padding: '28px 20px',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.05)',
-                  ...glassStyle,
-                }}
+                style={{ position: 'relative', padding: '14px 10px' }}
               >
-                <span className="vowe-love-bob" style={{ position: 'absolute', top: 14, right: 16, color: pal.accent, opacity: 0.45, fontSize: 18 }}>
+                <span className="vowe-love-bob" style={{ position: 'absolute', top: 10, right: 18, color: pal.accent, opacity: 0.45, fontSize: 22 }}>
                   ♥
                 </span>
-                <div style={{ position: 'relative', width: 140, height: 140, margin: '0 auto 18px', display: 'grid', placeItems: 'center' }}>
-                  <div style={{ position: 'absolute', inset: 0, borderRadius: portraitRadius, border: `2px solid ${pal.accent}`, opacity: 0.65 }} />
-                  <div style={{ width: 122, height: 122, borderRadius: portraitRadius, overflow: 'hidden', background: pal.alt, display: 'grid', placeItems: 'center' }}>
-                    {person.photo ? (
-                      <img src={person.photo} alt={person.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <span className="serif" style={{ fontSize: 40, color: pal.accent }}>{person.name.charAt(0)}</span>
-                    )}
-                  </div>
+                <div
+                  style={{
+                    width: 170,
+                    height: 170,
+                    margin: '0 auto 14px',
+                    borderRadius: '50%',
+                    overflow: 'hidden',
+                    border: `3px solid ${pal.card}`,
+                    boxShadow: '0 10px 26px rgba(0,0,0,0.14)',
+                    background: pal.alt,
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  {person.photo ? (
+                    <img
+                      src={person.photo}
+                      alt={person.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                      onClick={() => setModalImage(person.photo)}
+                    />
+                  ) : (
+                    <span className="serif" style={{ fontSize: 44, color: pal.accent }}>{person.name.charAt(0)}</span>
+                  )}
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 8 }}>
-                  <span style={{ flex: 1, height: 1, background: pal.accent, opacity: 0.45 }} />
-                  <h3 className="serif" style={{ fontSize: 22, fontWeight: 600, color: pal.accent, margin: 0 }}>{person.name}</h3>
-                  <span style={{ flex: 1, height: 1, background: pal.accent, opacity: 0.45 }} />
-                </div>
-
-                <p style={{ fontSize: 12.5, color: pal.muted, lineHeight: 1.7, whiteSpace: 'pre-line', margin: 0 }}>
+                <h3 className="serif" style={{ fontSize: 28, fontWeight: 600, color: pal.accent, margin: '0 0 6px' }}>
+                  {person.name}
+                </h3>
+                <p style={{ fontSize: 13, color: pal.muted, lineHeight: 1.65, whiteSpace: 'pre-line', margin: 0 }}>
                   {person.parents}
                 </p>
               </div>
-            ))}
-          </div>
+            </React.Fragment>
+          ))}
         </section>
 
-        {/* 3. COUNTDOWN + QUOTE ADAT */}
-        <section className="vowe-reveal-zoom" style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>WEDDING DAY</div>
-          <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 22px' }}>Menuju Hari Istimewa Kami</h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, maxWidth: 440, margin: '0 auto 28px' }}>
-            {[
-              ['Hari', timeLeft.days],
-              ['Jam', timeLeft.hours],
-              ['Menit', timeLeft.minutes],
-              ['Detik', timeLeft.seconds],
-            ].map(([label, val]) => (
-              <div key={String(label)} style={{ background: pal.card, border: `1px solid ${pal.border}`, padding: '14px 8px', borderRadius: cardRadius, ...glassStyle }}>
-                <div className="serif" style={{ fontSize: 28, fontWeight: 700, color: pal.accent }}>{String(val).padStart(2, '0')}</div>
-                <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.15em', color: pal.muted }}>{label}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ background: pal.alt, borderRadius: cardRadius, padding: 24, border: `1px solid ${pal.border}` }}>
-            <p style={{ fontSize: 13, fontStyle: 'italic', color: pal.muted, lineHeight: 1.85, margin: 0 }}>
+        {/* 3. KUTIPAN / DOA */}
+        <section className="vowe-reveal-zoom" style={{ padding: '38px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+          <h3 className="serif" style={{ fontSize: 28, fontWeight: 600, margin: '0 0 18px', color: pal.accent }}>
+            Doa &amp; Kutipan
+          </h3>
+          <div style={{ background: pal.card, borderRadius: 18, padding: 20, border: `1px solid ${pal.border}`, boxShadow: '0 8px 20px rgba(0,0,0,0.05)' }}>
+            <p style={{ fontSize: 13.5, fontStyle: 'italic', color: pal.muted, lineHeight: 1.8, margin: 0 }}>
               &ldquo;{culture.quoteText}&rdquo;
             </p>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: pal.accent, marginTop: 8 }}>({culture.quoteSource})</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: pal.accent, marginTop: 8 }}>({culture.quoteSource})</div>
           </div>
         </section>
 
@@ -1026,133 +958,211 @@ export default function VoweInvitationView({
           </section>
         )}
 
-        {/* 5. WEDDING GALLERY */}
+        {/* 5. WEDDING GALLERY — CAROUSEL SLIDER + LIGHTBOX MODAL (UNDANGAN-4.X) */}
         {!pal.isFaceless && gallery.length > 0 && (
-          <section id="sec-galeri" className="vowe-reveal-zoom" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
-            <div style={{ textAlign: 'center', marginBottom: 24 }}>
-              <div className="eyebrow" style={{ color: pal.accent }}>OUR MOMENT</div>
-              <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '6px 0' }}>Wedding Gallery</h3>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-              {gallery.map((g) => (
-                <div key={g.id} style={{ aspectRatio: '3 / 4', overflow: 'hidden', borderRadius: cardRadius, border: `1px solid ${pal.border}`, background: pal.alt }}>
-                  <img src={g.url} alt={g.name || 'Galeri'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <section id="sec-galeri" className="vowe-reveal-zoom" style={{ padding: '44px 0', borderBottom: `1px solid ${pal.border}` }}>
+            <div style={{ border: `1px solid ${pal.border}`, borderRadius: 28, padding: 18, background: pal.card, boxShadow: '0 10px 28px rgba(0,0,0,0.06)' }}>
+              <h3 className="serif" style={{ fontSize: 32, fontWeight: 600, margin: '4px 0 18px', textAlign: 'center', color: pal.accent }}>
+                Galeri
+              </h3>
+              <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', aspectRatio: '16 / 10', background: pal.alt }}>
+                <img
+                  src={gallery[activeSlide % gallery.length]?.url}
+                  alt={gallery[activeSlide % gallery.length]?.name || 'Galeri'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', cursor: 'pointer', transition: '0.3s' }}
+                  onClick={() => setModalImage(gallery[activeSlide % gallery.length]?.url || null)}
+                />
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlide((s) => (s - 1 + gallery.length) % gallery.length)}
+                      style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', width: 34, height: 34, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,0.48)', color: '#fff', cursor: 'pointer', fontSize: 16 }}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSlide((s) => (s + 1) % gallery.length)}
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', width: 34, height: 34, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,0.48)', color: '#fff', cursor: 'pointer', fontSize: 16 }}
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
+              </div>
+              {gallery.length > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 12 }}>
+                  {gallery.map((g, idx) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      style={{
+                        width: idx === activeSlide % gallery.length ? 20 : 8,
+                        height: 8,
+                        borderRadius: 999,
+                        border: 0,
+                        background: idx === activeSlide % gallery.length ? pal.accent : pal.border,
+                        cursor: 'pointer',
+                        transition: '0.2s',
+                      }}
+                    />
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           </section>
         )}
 
-        {/* 6. AKAD & RESEPSI (3D Stacked Arch Cards + Embedded Map Preview) */}
-        <section id="sec-acara" className="vowe-reveal" style={{ padding: '52px 0', borderBottom: `1px solid ${pal.border}` }}>
-          <div style={{ textAlign: 'center', marginBottom: 26 }}>
-            <div className="eyebrow" style={{ color: pal.accent }}>SAVE THE DATE</div>
-            <h3 className="serif" style={{ fontSize: 32, fontWeight: 400, margin: '6px 0' }}>Akad &amp; Resepsi</h3>
+        {/* 6. MOMENT BAHAGIA & DRESS CODE (UNDANGAN-4.X) */}
+        <section id="sec-acara" className="vowe-reveal" style={{ padding: '44px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+          <h3 className="serif" style={{ fontSize: 34, fontWeight: 600, margin: '0 0 18px', color: pal.accent }}>
+            Moment Bahagia
+          </h3>
+
+          {/* Pill Countdown (Hari | Jam | Menit | Detik) */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 6,
+              border: `1px solid ${pal.border}`,
+              borderRadius: 999,
+              padding: '10px 16px',
+              background: pal.card,
+              boxShadow: '0 8px 20px rgba(0,0,0,0.06)',
+              marginBottom: 22,
+            }}
+          >
+            {[
+              ['Hari', timeLeft.days],
+              ['Jam', timeLeft.hours],
+              ['Menit', timeLeft.minutes],
+              ['Detik', timeLeft.seconds],
+            ].map(([label, val]) => (
+              <div key={String(label)}>
+                <span className="serif" style={{ fontSize: 20, fontWeight: 700, color: pal.accent }}>{String(val).padStart(2, '0')}</span>{' '}
+                <small style={{ fontSize: 11, color: pal.muted }}>{label}</small>
+              </div>
+            ))}
           </div>
-          <div className="vowe-couple-grid" style={{ display: 'grid', gridTemplateColumns: events.length > 1 ? '1fr 1fr' : '1fr', gap: 22 }}>
+
+          <p style={{ fontSize: 13.5, color: pal.muted, marginBottom: 20, lineHeight: 1.7 }}>
+            Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan acara:
+          </p>
+
+          <div style={{ display: 'grid', gap: 18, marginBottom: 26 }}>
             {(events.length > 0
               ? events
               : [{ id: 'default', invitation_id: invitation.id, event_type: 'Akad Nikah', event_name: 'Akad Nikah & Resepsi', event_date: invitation.event_date, start_time: invitation.event_time || '09:00', end_time: 'Selesai', venue_name: 'Lokasi Acara', address: '', maps_url: '' }]
             ).map((ev) => (
-              <div
-                key={ev.id}
-                className="vowe-3d-card"
-                style={{
-                  background: pal.card,
-                  border: `1px solid ${pal.border}`,
-                  borderTop: `4px solid ${pal.accent}`,
-                  padding: '32px 24px 26px',
-                  borderRadius: '180px 180px 14px 14px',
-                  textAlign: 'center',
-                  boxShadow: '0 14px 30px rgba(0,0,0,0.06)',
-                  ...glassStyle,
-                }}
-              >
-                <div style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: pal.accent, fontWeight: 700, marginBottom: 8 }}>
-                  {ev.event_type}
-                </div>
-                <h4 className="serif" style={{ fontSize: 25, fontWeight: 600, color: pal.accent, margin: '0 0 12px' }}>{ev.event_name}</h4>
-                <p style={{ fontSize: 13.5, fontWeight: 600, margin: '4px 0' }}>{formatDate(ev.event_date || invitation.event_date)}</p>
-                <p style={{ fontSize: 13, color: pal.muted, margin: '4px 0 14px' }}>
+              <div key={ev.id} style={{ background: pal.card, border: `1px solid ${pal.border}`, borderRadius: 20, padding: '20px 18px', boxShadow: '0 8px 22px rgba(0,0,0,0.05)' }}>
+                <h4 className="serif" style={{ fontSize: 28, fontWeight: 600, color: pal.accent, margin: '0 0 6px' }}>{ev.event_name}</h4>
+                <p style={{ fontSize: 13.5, fontWeight: 600, margin: '2px 0' }}>{formatDate(ev.event_date || invitation.event_date)}</p>
+                <p style={{ fontSize: 13, color: pal.muted, margin: '2px 0 8px' }}>
                   Pukul {ev.start_time} – {ev.end_time} {invitation.timezone || 'WIB'}
                 </p>
-                <p style={{ fontSize: 14, fontWeight: 700, margin: '6px 0 4px' }}>{ev.venue_name}</p>
-                {ev.address && <p style={{ fontSize: 12.5, color: pal.muted, margin: '0 0 16px', lineHeight: 1.6 }}>{ev.address}</p>}
+                <p style={{ fontSize: 13.5, fontWeight: 700, margin: '4px 0' }}>{ev.venue_name}</p>
+                {ev.address && <p style={{ fontSize: 12, color: pal.muted, margin: '0 0 12px', lineHeight: 1.5 }}>{ev.address}</p>}
                 {ev.maps_url && (
                   <a
                     href={ev.maps_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ display: 'inline-block', padding: '10px 22px', borderRadius: pal.frameShape === 'sharp' ? 0 : 8, background: pal.accent, color: pal.isDark ? '#181410' : '#ffffff', fontSize: 12, fontWeight: 700 }}
+                    style={{ display: 'inline-block', padding: '8px 18px', borderRadius: 999, border: `1.5px solid ${pal.accent}`, color: pal.accent, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
                   >
-                    📍 GOOGLE MAPS
+                    📍 Lihat Google Maps
                   </a>
                 )}
               </div>
             ))}
           </div>
+
+          {/* Dress Code Swatches (Inspired by undangan-4.x) */}
+          <p style={{ fontSize: 13, color: pal.muted, marginBottom: 12 }}>
+            Demi kehangatan bersama, kami memohon kesediaan Anda untuk mengenakan dress code bernuansa:
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
+            {[pal.card, pal.alt, pal.accent].map((swatch, idx) => (
+              <div
+                key={idx}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  background: swatch,
+                  border: `2px solid ${pal.border}`,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+                  marginLeft: idx === 0 ? 0 : -12,
+                }}
+              />
+            ))}
+          </div>
+          <p style={{ fontSize: 12.5, color: pal.muted, margin: 0 }}>Busana batik / formal rapi sesuai tema.</p>
         </section>
 
-        {/* 7. WEDDING GIFT (Toggleable 3D Metallic ATM Card, Matches Video) */}
-        <section className="vowe-reveal-zoom" style={{ padding: '52px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
-          <div className="eyebrow" style={{ color: pal.accent }}>WEDDING GIFT</div>
-          <h3 className="serif" style={{ fontSize: 30, fontWeight: 400, margin: '8px 0 10px' }}>Tanda Kasih</h3>
-          <p style={{ fontSize: 12.5, color: pal.muted, maxWidth: 460, margin: '0 auto 18px', lineHeight: 1.7 }}>
-            Tanpa mengurangi rasa hormat, bagi Anda yang ingin memberikan tanda kasih untuk kami, dapat melalui:
+        {/* 7. LOVE GIFT — COLLAPSIBLE ACCORDION CARDS (UNDANGAN-4.X) */}
+        <section className="vowe-reveal-zoom" style={{ padding: '44px 0', textAlign: 'center', borderBottom: `1px solid ${pal.border}` }}>
+          <h3 className="serif" style={{ fontSize: 34, fontWeight: 600, margin: '0 0 10px', color: pal.accent }}>Love Gift</h3>
+          <p style={{ fontSize: 13, color: pal.muted, maxWidth: 420, margin: '0 auto 20px', lineHeight: 1.7 }}>
+            Dengan hormat, bagi Anda yang ingin memberikan tanda kasih kepada kami, dapat melalui:
           </p>
-          <button
-            type="button"
-            onClick={() => setShowGiftCard((v) => !v)}
-            style={{
-              padding: '11px 24px',
-              borderRadius: 8,
-              border: `1px solid ${pal.accent}`,
-              background: showGiftCard ? pal.alt : pal.accent,
-              color: showGiftCard ? pal.accent : (pal.isDark ? '#181410' : '#ffffff'),
-              fontSize: 12.5,
-              fontWeight: 700,
-              cursor: 'pointer',
-              marginBottom: showGiftCard ? 22 : 0,
-            }}
-          >
-            {showGiftCard ? '✕ Tutup Rekening' : '💳 Lihat Rekening'}
-          </button>
-
-          {showGiftCard && (
-            <div style={{ display: 'grid', gap: 14, maxWidth: 420, margin: '0 auto' }}>
-              {gifts.map((g) => (
+          <div style={{ display: 'grid', gap: 14, textAlign: 'left' }}>
+            {gifts.map((g) => {
+              const isOpen = expandedGift === g.number || showGiftCard;
+              return (
                 <div
                   key={g.number}
-                  className="vowe-3d-card"
                   style={{
-                    background: 'linear-gradient(135deg, #f3ede2 0%, #dfd3be 100%)',
-                    color: '#2b241d',
-                    borderRadius: 14,
-                    padding: '20px 22px',
-                    textAlign: 'left',
-                    boxShadow: '0 14px 28px rgba(0,0,0,0.12)',
-                    border: '1px solid rgba(168,135,94,0.4)',
+                    background: pal.card,
+                    border: `1px solid ${pal.border}`,
+                    borderRadius: 18,
+                    padding: '16px 18px',
+                    boxShadow: '0 8px 20px rgba(0,0,0,0.05)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                    <div style={{ width: 34, height: 24, borderRadius: 4, background: 'linear-gradient(135deg,#d4af37,#f3d988)', border: '1px solid #b58f24' }} />
-                    <strong style={{ fontSize: 16, letterSpacing: '.08em', color: '#1d4ed8' }}>{g.bank}</strong>
-                  </div>
-                  <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.1em', marginBottom: 6 }}>{g.number}</div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 12, fontWeight: 600 }}>a.n. {g.holder}</span>
+                    <div>
+                      <div style={{ fontSize: 12, color: pal.accent, fontWeight: 700 }}>💳 Transfer · {g.bank}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{g.holder}</div>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => handleCopyBank(g.number)}
-                      style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #8c7046', background: '#fffdfa', color: '#3b2e22', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                      onClick={() => {
+                        setShowGiftCard(false);
+                        setExpandedGift(isOpen ? null : g.number);
+                      }}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 999,
+                        border: `1px solid ${pal.accent}`,
+                        background: isOpen ? pal.accent : 'transparent',
+                        color: isOpen ? (pal.isDark ? '#181410' : '#fff') : pal.accent,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
                     >
-                      {copiedBank === g.number ? 'Disalin ✓' : 'Salin'}
+                      {isOpen ? 'Tutup' : 'ℹ Info'}
                     </button>
                   </div>
+                  {isOpen && (
+                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${pal.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '.06em' }}>{g.number}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyBank(g.number)}
+                        style={{ padding: '5px 12px', borderRadius: 999, border: `1px solid ${pal.accent}`, background: pal.alt, color: pal.accent, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        {copiedBank === g.number ? 'Disalin ✓' : 'Salin'}
+                      </button>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </section>
 
         {/* 8. BERI DOA & UCAPAN + RSVP */}
@@ -1241,6 +1251,47 @@ export default function VoweInvitationView({
           <p style={{ fontSize: 11, color: pal.muted, marginTop: 20 }}>Vowé Digital Invitation · {pal.name}</p>
         </section>
       </div>
+        </div>
+      </div>
+
+      {/* LIGHTBOX MODAL IMAGE (UNDANGAN-4.X) */}
+      {modalImage && (
+        <div
+          onClick={() => setModalImage(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 95,
+            background: 'rgba(0,0,0,0.82)',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 20,
+          }}
+        >
+          <div style={{ position: 'relative', maxWidth: 520, width: '100%' }} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setModalImage(null)}
+              style={{
+                position: 'absolute',
+                top: 10,
+                right: 10,
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: 0,
+                background: 'rgba(0,0,0,0.7)',
+                color: '#fff',
+                fontSize: 16,
+                cursor: 'pointer',
+              }}
+            >
+              ✕
+            </button>
+            <img src={modalImage} alt="Preview" style={{ width: '100%', borderRadius: 16, display: 'block' }} />
+          </div>
+        </div>
+      )}
 
       {/* STICKY 5-ITEM BOTTOM NAV */}
       {opened && !isPreview && (
@@ -1287,7 +1338,24 @@ export default function VoweInvitationView({
           </a>
         </nav>
       )}
-      <style>{`@media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}@keyframes vowe-mouse-scroll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}.vowe-scroll-dot{animation:vowe-mouse-scroll 1.6s ease-in-out infinite}@keyframes vowe-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes vowe-love-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}.vowe-love-bob{animation:vowe-love-bob 3.5s ease-in-out infinite}`}</style>
+      <style>{`
+        .vowe-split-shell{display:block}
+        .vowe-desktop-left{display:none}
+        .vowe-mobile-col{width:100%;min-height:100vh}
+        @media(min-width:900px){
+          .vowe-split-shell{display:grid;grid-template-columns:1fr 440px;align-items:start}
+          .vowe-desktop-left{display:grid;place-items:center;position:sticky;top:0;height:100vh;overflow:hidden;padding:32px}
+          .vowe-mobile-col{box-shadow:-12px 0 40px rgba(0,0,0,0.16)}
+        }
+        @keyframes vowe-kenburns{0%{transform:scale(1)}100%{transform:scale(1.12)}}
+        .vowe-kenburns{animation:vowe-kenburns 14s ease-in-out infinite alternate}
+        @media(max-width:640px){.vowe-couple-grid{grid-template-columns:1fr!important}}
+        @keyframes vowe-mouse-scroll{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
+        .vowe-scroll-dot{animation:vowe-mouse-scroll 1.6s ease-in-out infinite}
+        @keyframes vowe-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+        @keyframes vowe-love-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+        .vowe-love-bob{animation:vowe-love-bob 3.5s ease-in-out infinite}
+      `}</style>
     </div>
   );
 }
